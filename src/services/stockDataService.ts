@@ -20,13 +20,23 @@ function getLastTradingDate(): Date {
   return now;
 }
 
-// 转换股票代码格式：600519 -> 600519.SH
+// 转换股票代码格式：600519 -> 600519.SH, 00700 -> 00700.HK
 export function formatTsCode(symbol: string): string {
   if (symbol.includes('.')) return symbol;
-  if (symbol.startsWith('6') || symbol.startsWith('9')) {
+  // 港股：5位数字，如 00700.HK
+  if (/^\d{5}$/.test(symbol)) {
+    return `${symbol}.HK`;
+  }
+  // A股上海：6或9开头的6位数字
+  if (/^[69]\d{5}$/.test(symbol)) {
     return `${symbol}.SH`;
   }
-  return `${symbol}.SZ`;
+  // A股深圳：其他6位数字
+  if (/^\d{6}$/.test(symbol)) {
+    return `${symbol}.SZ`;
+  }
+  // 其他情况保持原样
+  return symbol;
 }
 
 // 解析 ts_code 获取纯代码

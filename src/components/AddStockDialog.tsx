@@ -13,6 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Stock } from '@/types/stock';
 import { supabase } from '@/integrations/supabase/client';
 import { formatTsCode, getStockName } from '@/services/stockDataService';
+import { getAllStocks, searchStocks, StockInfo } from '@/data/stockList';
 
 interface AddStockDialogProps {
   onAdd: (stock: Stock) => void;
@@ -38,14 +39,10 @@ export function AddStockDialog({ onAdd, existingSymbols }: AddStockDialogProps) 
   const loadStockList = useCallback(async () => {
     setIsSearching(true);
     try {
-      const { data, error } = await supabase.functions.invoke('market-data', {
-        body: { action: 'stock_list' }
-      });
-
-      if (!error && data?.code === 0 && data?.data) {
-        setStockList(data.data);
-        console.log(`Loaded ${data.data.length} stocks`);
-      }
+      // 使用异步股票列表
+      const allStocks = await getAllStocks();
+      setStockList(allStocks);
+      console.log(`Loaded ${allStocks.length} stocks`);
     } catch (err) {
       console.error('加载股票列表失败:', err);
     } finally {
@@ -55,27 +52,27 @@ export function AddStockDialog({ onAdd, existingSymbols }: AddStockDialogProps) 
 
   // 搜索股票
   useEffect(() => {
-    if (!search.trim()) {
-      // 没有搜索时显示前20个热门股票
-      setFilteredStocks(
-        stockList
-          .filter(s => !existingSymbols.includes(s.symbol))
-          .slice(0, 20)
-      );
-      return;
-    }
+    const updateFilteredStocks = async () => {
+      if (!search.trim()) {
+        // 没有搜索时显示前20个热门股票
+        setFilteredStocks(
+          stockList
+            .filter(s => !existingSymbols.includes(s.symbol))
+            .slice(0, 20)
+        );
+        return;
+      }
 
-    const q = search.toLowerCase();
-    const results = stockList
-      .filter(stock => 
-        !existingSymbols.includes(stock.symbol) &&
-        (stock.symbol.includes(q) || 
-         stock.name.toLowerCase().includes(q) ||
-         (stock.industry && stock.industry.toLowerCase().includes(q)))
-      )
-      .slice(0, 50);
-    
-    setFilteredStocks(results);
+      // 使用异步搜索函数并过滤已添加的股票
+      const results = await searchStocks(search);
+      setFilteredStocks(
+        results
+          .filter(stock => !existingSymbols.includes(stock.symbol))
+          .slice(0, 50)
+      );
+    };
+
+    updateFilteredStocks();
   }, [search, stockList, existingSymbols]);
 
   // 首次打开时加载列表
@@ -224,7 +221,7 @@ export function AddStockDialog({ onAdd, existingSymbols }: AddStockDialogProps) 
         </ScrollArea>
         
         <div className="text-xs text-muted-foreground text-center">
-          共 {stockList.length} 只A股可选
+          共 {stockList.length} 只股票可选（A股 + 港股）
         </div>
       </DialogContent>
     </Dialog>

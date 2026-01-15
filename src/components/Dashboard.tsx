@@ -94,9 +94,6 @@ export function Dashboard({ stocks, alerts, onViewAlerts, onViewStock }: Dashboa
         </div>
       </div>
 
-      {/* 用户持仓管理 */}
-      <UserPortfolioPanel onViewStock={onViewStock} />
-
       {/* AI智能决策卡片 - 核心功能，占据主要空间 */}
       <AIDecisionCard stocks={stocks} onViewStock={onViewStock} />
     </div>

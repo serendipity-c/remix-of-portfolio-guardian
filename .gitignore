@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables (contains sensitive API keys)
+.env
+.env.local
+.env.*.local
