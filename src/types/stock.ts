@@ -1,0 +1,365 @@
+export interface Stock {
+  id: string;
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  volume: number;
+  high: number;
+  low: number;
+  open: number;
+  prevClose: number;
+  lastUpdate: Date;
+  usSymbol?: string;
+}
+
+// 推送触发类型
+export type AlertTriggerType = 
+  | 'price_surge'           // 价格急涨
+  | 'price_drop'            // 价格急跌
+  | 'volume_spike'          // 成交量激增
+  | 'earnings_report'       // 财报发布
+  | 'management_change'     // 高管变动
+  | 'merger_acquisition'    // 并购收购
+  | 'policy_change'         // 政策变化
+  | 'market_sentiment'      // 市场情绪
+  | 'sector_trend'          // 板块联动
+  | 'tech_breakout'         // 技术突破
+  | 'tech_breakdown'        // 技术跌破
+  | 'macd_signal'           // MACD信号
+  | 'rsi_signal'            // RSI信号
+  | 'institutional_trade'   // 机构交易
+  | 'shareholder_change'    // 股东变动
+  | 'geopolitical'          // 地缘政治
+  | 'macro_economic'        // 宏观经济
+  | 'general';              // 通用
+
+// 信息源类型
+export type SourceType = 
+  | 'company_announcement'  // 公司公告 (权重: 1.0)
+  | 'regulatory_notice'     // 监管公告 (权重: 0.95)
+  | 'us_market'             // 美股隔夜 (权重: 0.85)
+  | 'top_broker'            // 顶级券商 (权重: 0.80)
+  | 'normal_broker'         // 普通券商 (权重: 0.65)
+  | 'major_news'            // 主流财经 (权重: 0.70)
+  | 'minor_news'            // 一般新闻 (权重: 0.45)
+  | 'top_influencer'        // 知名大V (权重: 0.55)
+  | 'normal_influencer'     // 一般大V (权重: 0.35)
+  | 'rumor'                 // 传闻消息 (权重: 0.15)
+  | 'market_data'           // 市场数据 (权重: 0.90)
+  | 'technical_signal';     // 技术信号 (权重: 0.75)
+
+// 信息源权重配置
+export interface SourceWeightConfig {
+  type: SourceType;
+  baseWeight: number;
+  timeDecayRate: number;
+  minWeight: number;
+  verificationBonus: number;
+}
+
+// 推送规则配置
+export interface PushRuleConfig {
+  priceChange: {
+    enabled: boolean;
+    defaultThreshold: number;
+    customThreshold?: number;
+    timeWindow: number;
+    weight: number;
+  };
+  volumeChange: {
+    enabled: boolean;
+    historicalMultiple: number;
+    percentageThreshold: number;
+    weight: number;
+  };
+  companyNews: {
+    enabled: boolean;
+    earningsReport: boolean;
+    managementChange: boolean;
+    mergerAcquisition: boolean;
+    policyChange: boolean;
+    weight: number;
+  };
+  marketSentiment: {
+    enabled: boolean;
+    indexThreshold: number;
+    sectorTracking: boolean;
+    weight: number;
+  };
+  technicalIndicators: {
+    enabled: boolean;
+    supportResistance: boolean;
+    macdCross: boolean;
+    rsiLevels: {
+      overbought: number;
+      oversold: number;
+    };
+    weight: number;
+  };
+  institutionalActivity: {
+    enabled: boolean;
+    largeTradeThreshold: number;
+    shareholderChange: boolean;
+    weight: number;
+  };
+  externalFactors: {
+    enabled: boolean;
+    geopolitical: boolean;
+    macroEconomic: boolean;
+    weight: number;
+  };
+}
+
+// 用户偏好配置
+export interface UserPreferences {
+  riskTolerance: 'conservative' | 'balanced' | 'aggressive';
+  preferredSectors: string[];
+  preferredStocks: string[];
+  excludedSectors: string[];
+  pushIntensity: 'low' | 'medium' | 'high';
+  quietHours?: {
+    start: string;
+    end: string;
+  };
+}
+
+// 推送阈值配置
+export interface PushThresholds {
+  critical: number;
+  warning: number;
+  info: number;
+  silent: number;
+}
+
+// 加权评估得分
+export interface AlertScoring {
+  baseScore: number;
+  sourceWeight: number;
+  timeDecay: number;
+  consistencyBonus: number;
+  relevanceScore: number;
+  userPreferenceScore: number;
+  finalScore: number;
+  factors: string[];
+}
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  source: string;
+  timestamp: Date;
+  type: 'announcement' | 'news' | 'rumor' | 'broker' | 'influencer';
+  relatedStocks: string[];
+  importance: 'high' | 'medium' | 'low';
+  summary?: string;
+  sourceType?: SourceType;
+  scoring?: AlertScoring;
+  verified?: boolean;
+}
+
+export interface Alert {
+  id: string;
+  stockSymbol: string;
+  message: string;
+  type: 'price' | 'volume' | 'news' | 'strategy' | 'technical' | 'institutional' | 'external';
+  triggerType?: AlertTriggerType;
+  severity: 'critical' | 'warning' | 'info';
+  timestamp: Date;
+  read: boolean;
+  scoring?: AlertScoring;
+  actionable?: boolean;
+  suggestedAction?: string;
+}
+
+export interface MonitoringSettings {
+  interval: number;
+  enableNews: boolean;
+  enablePriceAlerts: boolean;
+  enableVolumeAlerts: boolean;
+  priceChangeThreshold: number;
+  volumeChangeThreshold: number;
+  pushRules?: PushRuleConfig;
+  userPreferences?: UserPreferences;
+  pushThresholds?: PushThresholds;
+  sourceWeights?: Record<SourceType, SourceWeightConfig>;
+}
+
+export interface PreMarketData {
+  usMarket: {
+    symbol: string;
+    name: string;
+    close: number;
+    change: number;
+    changePercent: number;
+  }[];
+  domesticNews: NewsItem[];
+  brokerMeetings: {
+    broker: string;
+    title: string;
+    summary: string;
+    rating?: string;
+    targetPrice?: number;
+    sourceType?: SourceType;
+    scoring?: AlertScoring;
+  }[];
+  influencerViews: {
+    name: string;
+    platform: string;
+    view: string;
+    sentiment: 'bullish' | 'bearish' | 'neutral';
+    sourceType?: SourceType;
+    scoring?: AlertScoring;
+  }[];
+}
+
+export interface PostMarketData {
+  dailyPerformance: {
+    symbol: string;
+    name: string;
+    open: number;
+    close: number;
+    high: number;
+    low: number;
+    change: number;
+    changePercent: number;
+    volume: number;
+    volumeChange: number;
+  }[];
+  keyEvents: {
+    time: string;
+    event: string;
+    impact: 'positive' | 'negative' | 'neutral';
+    relatedStocks: string[];
+  }[];
+  sectorPerformance: {
+    sector: string;
+    change: number;
+    topGainers: string[];
+    topLosers: string[];
+  }[];
+}
+
+export interface StrategyConfig {
+  id: string;
+  name: string;
+  description: string;
+  rules: {
+    type: 'buy' | 'sell' | 'stop_loss' | 'take_profit';
+    condition: string;
+    value: number;
+    enabled: boolean;
+  }[];
+  performance: {
+    totalReturn: number;
+    winRate: number;
+    maxDrawdown: number;
+    sharpeRatio: number;
+  };
+  lastOptimized?: Date;
+}
+
+export interface AIAnalysisResult {
+  type: 'pre_market' | 'post_market' | 'strategy_optimize' | 'realtime_alert';
+  analysis: string;
+  timestamp: Date;
+  confidence?: number;
+  suggestions?: string[];
+}
+
+// 技术指标数据
+export interface TechnicalIndicators {
+  macd: {
+    macd: number;
+    signal: number;
+    histogram: number;
+    crossover?: 'bullish' | 'bearish';
+  };
+  rsi: {
+    value: number;
+    status: 'overbought' | 'oversold' | 'neutral';
+  };
+  supportResistance: {
+    support: number[];
+    resistance: number[];
+  };
+  breakout?: {
+    type: 'support' | 'resistance';
+    level: number;
+    direction: 'up' | 'down';
+  };
+}
+
+// ==================== 市场信号系统 ====================
+
+// 信号类型
+export type MarketSignalType = 
+  | 'market_view'       // 市场观点（大V、股吧）
+  | 'broker_focus'      // 券商关注（研报、晨会）
+  | 'finance_news';     // 财经新闻（重大事件）
+
+// 情绪方向
+export type SentimentDirection = 'bullish' | 'bearish' | 'neutral';
+
+// 信号强度
+export type SignalStrength = 'low' | 'medium' | 'high';
+
+// 市场信号对象
+export interface MarketSignal {
+  id: string;
+  type: MarketSignalType;
+  
+  // 关联信息（不展示原文）
+  relatedStocks: string[];      // 关联股票代码
+  relatedSectors: string[];     // 关联行业
+  keywords: string[];           // 提取的关键词
+  
+  // 情绪与强度
+  sentiment: SentimentDirection;
+  strength: SignalStrength;
+  
+  // 信号评估
+  confidenceScore: number;      // 置信度 0-1
+  resonanceCount: number;       // 共振来源数量
+  participateInAlert: boolean;  // 是否参与提醒判断
+  
+  // 简要结论（用于前端展示）
+  conclusion: string;           // 如"机构关注度上升"
+  worthAttention: boolean;      // 是否值得关注
+  
+  // 元数据
+  timestamp: Date;
+  expiresAt?: Date;             // 信号有效期
+}
+
+// 信号聚合结果（多源共振后的综合判断）
+export interface SignalAggregation {
+  stockOrSector: string;        // 股票或行业代码
+  signalCount: number;          // 信号数量
+  avgStrength: SignalStrength;  // 平均强度
+  dominantSentiment: SentimentDirection; // 主导情绪
+  resonanceLevel: 'none' | 'weak' | 'moderate' | 'strong'; // 共振等级
+  shouldTriggerAlert: boolean;  // 是否触发提醒
+  alertMessage?: string;        // 提醒消息
+}
+
+// 信号处理配置
+export interface SignalProcessingConfig {
+  // 共振判断阈值
+  minResonanceCount: number;    // 最少共振来源数（默认2）
+  resonanceTimeWindow: number;  // 共振时间窗口（分钟，默认120）
+  
+  // 信号过滤
+  minConfidenceScore: number;   // 最低置信度（默认0.3）
+  enableMarketView: boolean;    // 启用市场观点
+  enableBrokerFocus: boolean;   // 启用券商关注
+  enableFinanceNews: boolean;   // 启用财经新闻
+  
+  // 强度权重
+  strengthWeights: {
+    low: number;
+    medium: number;
+    high: number;
+  };
+}
