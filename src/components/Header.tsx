@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Activity, Bell, Settings, TrendingUp, Brain, User, LogOut, LogIn } from 'lucide-react';
+import { Activity, Bell, Settings, TrendingUp, Brain, User, LogOut, LogIn, Download, Loader2 } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -35,6 +37,95 @@ export function Header({
 }: HeaderProps) {
   const { user, isAuthenticated, signOut, isLoading } = useAuth();
   const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const exportToExcel = async () => {
+    setIsExporting(true);
+    toast.info('正在获取股票数据，请稍候...');
+
+    try {
+      const { data, error } = await supabase.functions.invoke('market-data', {
+        body: { action: 'stock_list' }
+      });
+
+      if (error || data?.code !== 0) {
+        throw new Error('获取A股数据失败');
+      }
+
+      const aShareStocks = data.data || [];
+
+      const aShareData = aShareStocks.map((stock: any, index: number) => ({
+        '序号': index + 1,
+        '股票代码': stock.symbol,
+        '股票名称': stock.name,
+        '市场': stock.market === 'SH' ? '上海' : '深圳',
+        '交易所代码': stock.market === 'SH' ? `${stock.symbol}.SH` : `${stock.symbol}.SZ`,
+        '行业': stock.industry || '-',
+        '上市日期': stock.listDate ? `${stock.listDate.slice(0,4)}-${stock.listDate.slice(4,6)}-${stock.listDate.slice(6,8)}` : '-',
+      }));
+
+      const hkStocks = [
+        { symbol: '00700', name: '腾讯控股', industry: '互联网' },
+        { symbol: '09988', name: '阿里巴巴-SW', industry: '电子商务' },
+        { symbol: '03690', name: '美团-W', industry: '本地生活服务' },
+        { symbol: '09618', name: '京东集团-SW', industry: '电子商务' },
+        { symbol: '01810', name: '小米集团-W', industry: '消费电子' },
+        { symbol: '09888', name: '百度集团-SW', industry: '互联网' },
+        { symbol: '00939', name: '建设银行', industry: '银行' },
+        { symbol: '01398', name: '工商银行', industry: '银行' },
+        { symbol: '03988', name: '中国银行', industry: '银行' },
+        { symbol: '00941', name: '中国移动', industry: '电信' },
+        { symbol: '00388', name: '香港交易所', industry: '金融服务' },
+        { symbol: '02318', name: '中国平安', industry: '保险' },
+        { symbol: '00883', name: '中国海洋石油', industry: '能源' },
+        { symbol: '00005', name: '汇丰控股', industry: '银行' },
+        { symbol: '01299', name: '友邦保险', industry: '保险' },
+        { symbol: '02020', name: '安踏体育', industry: '体育用品' },
+        { symbol: '00175', name: '吉利汽车', industry: '汽车' },
+        { symbol: '01211', name: '比亚迪股份', industry: '汽车' },
+        { symbol: '02269', name: '药明生物', industry: '生物科技' },
+        { symbol: '00981', name: '中芯国际', industry: '半导体' },
+        { symbol: '01024', name: '快手-W', industry: '社交媒体' },
+        { symbol: '02015', name: '理想汽车-W', industry: '新能源汽车' },
+        { symbol: '09868', name: '小鹏汽车-W', industry: '新能源汽车' },
+        { symbol: '09626', name: '哔哩哔哩-SW', industry: '视频平台' },
+        { symbol: '09633', name: '农夫山泉', industry: '饮料' },
+        { symbol: '09961', name: '携程集团-S', industry: '在线旅游' },
+        { symbol: '09999', name: '网易-S', industry: '游戏' },
+        { symbol: '06618', name: '京东健康', industry: '医疗健康' },
+        { symbol: '02382', name: '舜宇光学科技', industry: '光学器件' },
+        { symbol: '02331', name: '李宁', industry: '体育用品' },
+      ];
+
+      const hkStockData = hkStocks.map((stock, index) => ({
+        '序号': index + 1,
+        '股票代码': stock.symbol,
+        '股票名称': stock.name,
+        '市场': '香港',
+        '交易所代码': `${stock.symbol}.HK`,
+        '行业': stock.industry,
+      }));
+
+      const workbook = XLSX.utils.book_new();
+      const aShareSheet = XLSX.utils.json_to_sheet(aShareData);
+      aShareSheet['!cols'] = [{ wch: 8 }, { wch: 12 }, { wch: 20 }, { wch: 8 }, { wch: 15 }, { wch: 15 }, { wch: 15 }];
+      XLSX.utils.book_append_sheet(workbook, aShareSheet, 'A股股票列表');
+
+      const hkSheet = XLSX.utils.json_to_sheet(hkStockData);
+      hkSheet['!cols'] = [{ wch: 8 }, { wch: 12 }, { wch: 25 }, { wch: 8 }, { wch: 15 }, { wch: 15 }];
+      XLSX.utils.book_append_sheet(workbook, hkSheet, '港股股票列表');
+
+      const today = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(workbook, `A股港股股票列表_${today}.xlsx`);
+
+      toast.success(`导出成功！共导出 ${aShareStocks.length} 只A股和 ${hkStocks.length} 只港股`);
+    } catch (error) {
+      console.error('导出失败:', error);
+      toast.error('导出失败，请稍后重试');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleSignOut = async () => {
     const { error } = await signOut();
@@ -105,6 +196,21 @@ export function Header({
                 >
                   {unreadAlerts}
                 </Badge>
+              )}
+            </Button>
+
+            {/* Export Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={exportToExcel}
+              disabled={isExporting}
+              title="导出股票列表"
+            >
+              {isExporting ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Download className="w-5 h-5" />
               )}
             </Button>
 
