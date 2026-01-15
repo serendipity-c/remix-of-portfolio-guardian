@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, Bell, Settings, TrendingUp, Brain, User, LogOut, LogIn, Download, Loader2 } from 'lucide-react';
+import { Activity, Bell, Settings, TrendingUp, Brain, User, LogOut, LogIn, Shield, Download, Loader2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { useAdmin } from '@/hooks/useAdmin';
 import { AuthDialog } from './AuthDialog';
+import { AdminPanel } from './admin';
 import { toast } from 'sonner';
 
 interface HeaderProps {
@@ -36,7 +38,9 @@ export function Header({
   actionableCount = 0,
 }: HeaderProps) {
   const { user, isAuthenticated, signOut, isLoading } = useAuth();
+  const { isAdmin } = useAdmin();
   const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   const exportToExcel = async () => {
@@ -241,6 +245,12 @@ export function Header({
                     <p className="text-xs text-muted-foreground">已登录</p>
                   </div>
                   <DropdownMenuSeparator />
+                  {isAdmin && (
+                    <DropdownMenuItem onClick={() => setShowAdminPanel(true)} className="cursor-pointer">
+                      <Shield className="w-4 h-4 mr-2" />
+                      管理员面板
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={handleSignOut} className="text-destructive cursor-pointer">
                     <LogOut className="w-4 h-4 mr-2" />
                     退出登录
@@ -267,6 +277,12 @@ export function Header({
         open={showAuthDialog}
         onClose={() => setShowAuthDialog(false)}
         onSuccess={() => setShowAuthDialog(false)}
+      />
+
+      {/* Admin Panel */}
+      <AdminPanel
+        open={showAdminPanel}
+        onOpenChange={setShowAdminPanel}
       />
     </>
   );
