@@ -4,6 +4,7 @@ import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AIDecisionCard } from './AIDecisionCard';
 import { UserPortfolioPanel } from './UserPortfolioPanel';
+import { ExportStockListButton } from './ExportStockListButton';
 
 interface DashboardProps {
   stocks: Stock[];
@@ -57,10 +58,13 @@ export function Dashboard({ stocks, alerts, onViewAlerts, onViewStock }: Dashboa
             {currentTime.toLocaleDateString('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-3xl font-mono-numbers text-foreground">
-            {currentTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
-          </p>
+        <div className="flex items-center gap-3">
+          <ExportStockListButton />
+          <div className="text-right">
+            <p className="text-3xl font-mono-numbers text-foreground">
+              {currentTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+            </p>
+          </div>
         </div>
       </div>
 
