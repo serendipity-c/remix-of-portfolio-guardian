@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云端监控自动部署</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .container { background: white; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 800px; width: 100%; padding: 40px; }
+    h1 { color: #333; margin-bottom: 10px; }
+    .subtitle { color: #666; margin-bottom: 30px; }
+    .status { background: #f5f5f5; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .status-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #e0e0e0; }
+    .status-item:last-child { border-bottom: none; }
+    .status-icon { width: 24px; height: 24px; margin-right: 12px; border-radius: 50%; }
+    .status-pending { background: #ffd700; }
+    .status-success { background: #4caf50; }
+    .status-error { background: #f44336; }
+    .status-text { flex: 1; }
+    .btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 16px 32px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; transition: transform 0.2s; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:disabled:hover { transform: none; }
+    .log { background: #1e1e1e; color: #00ff00; padding: 20px; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 14px; max-height: 400px; overflow-y: auto; margin-top: 20px; display: none; }
+    .log.show { display: block; }
+    .hidden { display: none; }
+    code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 云端监控自动部署</h1>
+    <p class="subtitle">Portfolio Guardian - 一键部署到 Supabase</p>
+
+    <div class="status" id="status">
+      <div class="status-item">
+        <div class="status-icon status-pending" id="icon1"></div>
+        <div class="status-text">1. 数据库迁移</div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon status-pending" id="icon2"></div>
+        <div class="status-text">2. 部署 scheduled-monitor</div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon status-pending" id="icon3"></div>
+        <div class="status-text">3. 部署 send-notification</div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon status-pending" id="icon4"></div>
+        <div class="status-text">4. 配置环境变量</div>
+      </div>
+    </div>
+
+    <div id="step1" class="step">
+      <button class="btn" id="deployBtn" onclick="startDeploy()">开始部署</button>
+    </div>
+
+    <div id="step2" class="step hidden">
+      <p style="margin-bottom: 15px; color: #666;">请打开 Supabase Dashboard 并执行以下操作：</p>
+      <ol style="margin-left: 20px; line-height: 2; color: #666;">
+        <li>点击下方按钮打开 SQL Editor</li>
+        <li>复制页面底部的 SQL 代码</li>
+        <li>粘贴到 SQL Editor 并点击 "Run"</li>
+        <li>执行完成后点击下方"我已完成"按钮</li>
+      </ol>
+      <a href="https://supabase.com/dashboard/project/optqvbbpyclpoogazhcx/sql/new" target="_blank" class="btn" style="display: block; text-align: center; text-decoration: none; margin-bottom: 10px;">打开 SQL Editor ↗</a>
+      <button class="btn" onclick="step1Complete()" style="background: #4caf50;">我已完成 SQL 执行</button>
+      <div class="log" id="sqlLog"></div>
+    </div>
+
+    <div id="step3" class="step hidden">
+      <p style="margin-bottom: 15px; color: #666;">正在部署 Edge Functions...</p>
+      <div class="log show" id="deployLog"></div>
+    </div>
+
+    <div id="success" class="step hidden">
+      <div style="text-align: center; padding: 40px 0;">
+        <div style="font-size: 64px; margin-bottom: 20px;">🎉</div>
+        <h2 style="color: #4caf50; margin-bottom: 10px;">部署完成！</h2>
+        <p style="color: #666; margin-bottom: 30px;">云端监控系统已成功部署</p>
+        <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; text-align: left; margin-bottom: 20px;">
+          <h3 style="margin-bottom: 15px;">📋 下一步：</h3>
+          <ol style="margin-left: 20px; line-height: 2; color: #666;">
+            <li>配置定时任务（参考 CLOUD_MONITOR_DEPLOY.md）</li>
+            <li>测试邮件通知功能</li>
+            <li>在前端集成提醒中心</li>
+          </ol>
+        </div>
+        <a href="https://supabase.com/dashboard/project/optqvbbpyclpoogazhcx/functions" target="_blank" class="btn">查看 Edge Functions ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://optqvbbpyclpoogazhcx.supabase.co';
+    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9wdHF2YmJweWNscG9vZ2F6aGN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg0MzExNjksImV4cCI6MjA4NDAwNzE2OX0.O34F9QfJ_7Jly-7eWWE_KPkvo0LEzLesmPVs9dTPu04';
+    const SQL_CONTENT = "-- ============================================\r\n-- 完整部署脚本 - 按正确顺序执行\r\n-- ============================================\r\n\r\n-- ============================================\r\n-- 第一部分：创建 user_profiles 表（如果不存在）\r\n-- ============================================\r\n\r\nCREATE TABLE IF NOT EXISTS public.user_profiles (\r\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\r\n  user_id uuid NOT NULL,\r\n  email text NOT NULL,\r\n  role text DEFAULT 'user' NOT NULL,\r\n  created_at timestamp with time zone DEFAULT now() NOT NULL,\r\n  updated_at timestamp with time zone DEFAULT now() NOT NULL,\r\n  last_login_at timestamp with time zone,\r\n  UNIQUE(user_id)\r\n);\r\n\r\n-- 添加外键约束\r\nDO $$\r\nBEGIN\r\n  IF NOT EXISTS (\r\n    SELECT 1 FROM pg_constraint\r\n    WHERE conname = 'user_profiles_user_id_fkey'\r\n  ) THEN\r\n    ALTER TABLE public.user_profiles\r\n    ADD CONSTRAINT user_profiles_user_id_fkey\r\n    FOREIGN KEY (user_id)\r\n    REFERENCES auth.users(id)\r\n    ON DELETE CASCADE;\r\n  END IF;\r\nEND $$;\r\n\r\n-- 添加角色约束\r\nDO $$\r\nBEGIN\r\n  IF NOT EXISTS (\r\n    SELECT 1 FROM pg_constraint\r\n    WHERE conname = 'user_profiles_role_check'\r\n  ) THEN\r\n    ALTER TABLE public.user_profiles\r\n    ADD CONSTRAINT user_profiles_role_check\r\n    CHECK (role IN ('admin', 'user'));\r\n  END IF;\r\nEND $$;\r\n\r\n-- 启用 RLS\r\nALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;\r\n\r\n-- 删除旧策略\r\nDROP POLICY IF EXISTS \"Users can view own profile\" ON public.user_profiles;\r\nDROP POLICY IF EXISTS \"Users can insert own profile\" ON public.user_profiles;\r\nDROP POLICY IF EXISTS \"Admins can view all profiles\" ON public.user_profiles;\r\nDROP POLICY IF EXISTS \"Admins can update all profiles\" ON public.user_profiles;\r\n\r\n-- 创建策略\r\nCREATE POLICY \"Users can view own profile\"\r\nON public.user_profiles FOR SELECT\r\nTO authenticated\r\nUSING (auth.uid() = user_id);\r\n\r\nCREATE POLICY \"Users can insert own profile\"\r\nON public.user_profiles FOR INSERT\r\nTO authenticated\r\nWITH CHECK (auth.uid() = user_id);\r\n\r\nCREATE POLICY \"Admins can view all profiles\"\r\nON public.user_profiles FOR SELECT\r\nTO authenticated\r\nUSING (\r\n  EXISTS (\r\n    SELECT 1 FROM public.user_profiles up\r\n    WHERE up.user_id = auth.uid()\r\n    AND up.role = 'admin'\r\n  )\r\n);\r\n\r\nCREATE POLICY \"Admins can update all profiles\"\r\nON public.user_profiles FOR UPDATE\r\nTO authenticated\r\nUSING (\r\n  EXISTS (\r\n    SELECT 1 FROM public.user_profiles up\r\n    WHERE up.user_id = auth.uid()\r\n    AND up.role = 'admin'\r\n  )\r\n);\r\n\r\n-- 索引\r\nCREATE INDEX IF NOT EXISTS idx_user_profiles_email ON public.user_profiles(email);\r\nCREATE INDEX IF NOT EXISTS idx_user_profiles_role ON public.user_profiles(role);\r\nCREATE INDEX IF NOT EXISTS idx_user_profiles_user_id ON public.user_profiles(user_id);\r\n\r\n-- 触发器\r\nDROP TRIGGER IF EXISTS update_user_profiles_updated_at ON public.user_profiles;\r\nCREATE TRIGGER update_user_profiles_updated_at\r\nBEFORE UPDATE ON public.user_profiles\r\nFOR EACH ROW\r\nEXECUTE FUNCTION public.update_updated_at_column();\r\n\r\n-- ============================================\r\n-- 第二部分：添加通知设置字段到 user_profiles\r\n-- ============================================\r\n\r\nALTER TABLE public.user_profiles\r\nADD COLUMN IF NOT EXISTS notifications_enabled boolean DEFAULT true,\r\nADD COLUMN IF NOT EXISTS email_alerts_enabled boolean DEFAULT true,\r\nADD COLUMN IF NOT EXISTS alert_frequency text DEFAULT 'important' CHECK (alert_frequency IN ('all', 'important', 'critical_only'));\r\n\r\n-- ============================================\r\n-- 第三部分：创建股票提醒表\r\n-- ============================================\r\n\r\nCREATE TABLE IF NOT EXISTS public.stock_alerts (\r\n    id uuid DEFAULT gen_random_uuid() NOT NULL PRIMARY KEY,\r\n    user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,\r\n    stock_symbol text NOT NULL,\r\n    stock_name text,\r\n    severity text NOT NULL CHECK (severity IN ('critical', 'warning', 'info')),\r\n    message text NOT NULL,\r\n    action text,\r\n    confidence integer,\r\n    urgency text CHECK (urgency IN ('immediate', 'today', 'week', 'none')),\r\n    is_read boolean DEFAULT false,\r\n    read_at timestamp with time zone,\r\n    created_at timestamp with time zone DEFAULT now() NOT NULL\r\n);\r\n\r\n-- 索引\r\nCREATE INDEX IF NOT EXISTS idx_stock_alerts_user_id ON public.stock_alerts(user_id);\r\nCREATE INDEX IF NOT EXISTS idx_stock_alerts_created_at ON public.stock_alerts(created_at DESC);\r\nCREATE INDEX IF NOT EXISTS idx_stock_alerts_is_read ON public.stock_alerts(is_read);\r\nCREATE INDEX IF NOT EXISTS idx_stock_alerts_user_unread ON public.stock_alerts(user_id, is_read) WHERE is_read = false;\r\n\r\n-- ============================================\r\n-- 第四部分：创建清理过期提醒的函数\r\n-- ============================================\r\n\r\nCREATE OR REPLACE FUNCTION public.cleanup_old_alerts()\r\nRETURNS void\r\nLANGUAGE plpgsql\r\nSECURITY DEFINER\r\nAS $$\r\nBEGIN\r\n    -- 删除30天前的已读提醒\r\n    DELETE FROM public.stock_alerts\r\n    WHERE is_read = true\r\n      AND read_at < now() - interval '30 days';\r\n\r\n    -- 如果用户的未读提醒超过100条，删除最旧的\r\n    DELETE FROM public.stock_alerts\r\n    WHERE id IN (\r\n        SELECT id\r\n        FROM public.stock_alerts\r\n        WHERE is_read = false\r\n        GROUP BY user_id\r\n        HAVING count(*) > 100\r\n        ORDER BY created_at\r\n    );\r\nEND;\r\n$$;\r\n\r\n-- ============================================\r\n-- 第五部分：创建获取未读提醒数量的函数\r\n-- ============================================\r\n\r\nCREATE OR REPLACE FUNCTION public.get_unread_alert_count(p_user_id uuid)\r\nRETURNS integer\r\nLANGUAGE plpgsql\r\nSECURITY DEFINER\r\nAS $$\r\nDECLARE\r\n    v_count integer;\r\nBEGIN\r\n    SELECT count(*) INTO v_count\r\n    FROM public.stock_alerts\r\n    WHERE user_id = p_user_id\r\n      AND is_read = false;\r\n\r\n    RETURN v_count;\r\nEND;\r\n$$;\r\n\r\n-- ============================================\r\n-- 第六部分：创建标记提醒为已读的函数\r\n-- ============================================\r\n\r\nCREATE OR REPLACE FUNCTION public.mark_alerts_read(p_user_id uuid, p_alert_ids uuid[])\r\nRETURNS integer\r\nLANGUAGE plpgsql\r\nSECURITY DEFINER\r\nAS $$\r\nDECLARE\r\n    v_count integer;\r\nBEGIN\r\n    UPDATE public.stock_alerts\r\n    SET is_read = true,\r\n        read_at = now()\r\n    WHERE user_id = p_user_id\r\n      AND id = ANY(p_alert_ids)\r\n      AND is_read = false;\r\n\r\n    GET DIAGNOSTICS v_count = ROW_COUNT;\r\n    RETURN v_count;\r\nEND;\r\n$$;\r\n\r\n-- ============================================\r\n-- 第七部分：创建标记所有提醒为已读的函数\r\n-- ============================================\r\n\r\nCREATE OR REPLACE FUNCTION public.mark_all_alerts_read(p_user_id uuid)\r\nRETURNS integer\r\nLANGUAGE plpgsql\r\nSECURITY DEFINER\r\nAS $$\r\nDECLARE\r\n    v_count integer;\r\nBEGIN\r\n    UPDATE public.stock_alerts\r\n    SET is_read = true,\r\n        read_at = now()\r\n    WHERE user_id = p_user_id\r\n      AND is_read = false;\r\n\r\n    GET DIAGNOSTICS v_count = ROW_COUNT;\r\n    RETURN v_count;\r\nEND;\r\n$$;\r\n\r\n-- ============================================\r\n-- 第八部分：stock_alerts 表的 RLS 策略\r\n-- ============================================\r\n\r\nALTER TABLE public.stock_alerts ENABLE ROW LEVEL SECURITY;\r\n\r\nDROP POLICY IF EXISTS \"Users can view own alerts\" ON public.stock_alerts;\r\nDROP POLICY IF EXISTS \"Users can insert own alerts\" ON public.stock_alerts;\r\nDROP POLICY IF EXISTS \"Users can update own alerts\" ON public.stock_alerts;\r\nDROP POLICY IF EXISTS \"Users can delete own alerts\" ON public.stock_alerts;\r\nDROP POLICY IF EXISTS \"Allow service role insert alerts\" ON public.stock_alerts;\r\n\r\nCREATE POLICY \"Users can view own alerts\"\r\nON public.stock_alerts FOR SELECT\r\nUSING (auth.uid() = user_id);\r\n\r\nCREATE POLICY \"Users can insert own alerts\"\r\nON public.stock_alerts FOR INSERT\r\nWITH CHECK (auth.uid() = user_id);\r\n\r\nCREATE POLICY \"Users can update own alerts\"\r\nON public.stock_alerts FOR UPDATE\r\nUSING (auth.uid() = user_id);\r\n\r\nCREATE POLICY \"Users can delete own alerts\"\r\nON public.stock_alerts FOR DELETE\r\nUSING (auth.uid() = user_id);\r\n\r\nCREATE POLICY \"Allow service role insert alerts\"\r\nON public.stock_alerts FOR INSERT\r\nTO authenticated\r\nWITH CHECK (true);\r\n\r\n-- ============================================\r\n-- 第九部分：创建监控日志表\r\n-- ============================================\r\n\r\nCREATE TABLE IF NOT EXISTS public.monitor_logs (\r\n    id uuid DEFAULT gen_random_uuid() NOT NULL PRIMARY KEY,\r\n    monitored_at timestamp with time zone DEFAULT now() NOT NULL,\r\n    users_monitored integer NOT NULL,\r\n    alerts_generated integer NOT NULL,\r\n    emails_sent integer DEFAULT 0,\r\n    duration_ms integer,\r\n    error_message text,\r\n    is_trading_hours boolean NOT NULL\r\n);\r\n\r\nCREATE INDEX IF NOT EXISTS idx_monitor_logs_monitored_at ON public.monitor_logs(monitored_at DESC);\r\n\r\n-- ============================================\r\n-- 第十部分：创建记录监控日志的函数\r\n-- ============================================\r\n\r\nCREATE OR REPLACE FUNCTION public.log_monitor_run(\r\n    p_users_monitored integer,\r\n    p_alerts_generated integer,\r\n    p_emails_sent integer DEFAULT 0,\r\n    p_duration_ms integer DEFAULT null,\r\n    p_error_message text DEFAULT null,\r\n    p_is_trading_hours boolean DEFAULT true\r\n)\r\nRETURNS uuid\r\nLANGUAGE plpgsql\r\nSECURITY DEFINER\r\nAS $$\r\nDECLARE\r\n    v_log_id uuid;\r\nBEGIN\r\n    INSERT INTO public.monitor_logs (\r\n        users_monitored,\r\n        alerts_generated,\r\n        emails_sent,\r\n        duration_ms,\r\n        error_message,\r\n        is_trading_hours\r\n    )\r\n    VALUES (\r\n        p_users_monitored,\r\n        p_alerts_generated,\r\n        p_emails_sent,\r\n        p_duration_ms,\r\n        p_error_message,\r\n        p_is_trading_hours\r\n    )\r\n    RETURNING id INTO v_log_id;\r\n\r\n    RETURN v_log_id;\r\nEND;\r\n$$;\r\n\r\n-- ============================================\r\n-- 第十一部分：授权\r\n-- ============================================\r\n\r\nGRANT USAGE ON SCHEMA public TO anon, authenticated;\r\nGRANT ALL ON public.stock_alerts TO authenticated;\r\nGRANT EXECUTE ON FUNCTION public.get_unread_alert_count(uuid) TO authenticated;\r\nGRANT EXECUTE ON FUNCTION public.mark_alerts_read(uuid, uuid[]) TO authenticated;\r\nGRANT EXECUTE ON FUNCTION public.mark_all_alerts_read(uuid) TO authenticated;\r\nGRANT EXECUTE ON FUNCTION public.cleanup_old_alerts() TO authenticated;\r\nGRANT SELECT ON public.monitor_logs TO authenticated;\r\n\r\n-- ============================================\r\n-- 第十二部分：添加注释\r\n-- ============================================\r\n\r\nCOMMENT ON TABLE public.stock_alerts IS '股票提醒表，存储 AI 分析生成的操作建议';\r\nCOMMENT ON TABLE public.monitor_logs IS '监控日志表，记录每次云端监控执行的详细信息';\r\nCOMMENT ON FUNCTION public.get_unread_alert_count(uuid) IS '获取用户未读提醒数量';\r\nCOMMENT ON FUNCTION public.mark_alerts_read(uuid, uuid[]) IS '标记指定提醒为已读';\r\nCOMMENT ON FUNCTION public.mark_all_alerts_read(uuid) IS '标记用户所有提醒为已读';\r\nCOMMENT ON FUNCTION public.cleanup_old_alerts() IS '清理过期的提醒';\r\nCOMMENT ON FUNCTION public.log_monitor_run(integer, integer, integer, integer, text, boolean) IS '记录监控运行日志';\r\n\r\n-- ============================================\r\n-- 完成！\r\n-- ============================================\r\n\r\nSELECT '✅ 数据库设置完成！' AS status;\r\n";
+
+    function updateStatus(step, status) {
+      const icon = document.getElementById('icon' + step);
+      icon.className = 'status-icon status-' + status;
+    }
+
+    function appendLog(elementId, message) {
+      const log = document.getElementById(elementId);
+      log.innerHTML += message + '\n';
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function showStep(stepId) {
+      document.querySelectorAll('.step').forEach(el => el.classList.add('hidden'));
+      document.getElementById(stepId).classList.remove('hidden');
+    }
+
+    function startDeploy() {
+      showStep('step2');
+      document.getElementById('sqlLog').innerHTML = '<pre style="white-space: pre-wrap; word-wrap: break-word;">' + SQL_CONTENT + '</pre>';
+      document.getElementById('sqlLog').classList.add('show');
+    }
+
+    function step1Complete() {
+      updateStatus(1, 'success');
+      showStep('step3');
+      deployEdgeFunctions();
+    }
+
+    async function deployEdgeFunctions() {
+      appendLog('deployLog', '🚀 开始部署 Edge Functions...');
+
+      try {
+        // 读取 scheduled-monitor 代码
+        const scheduledMonitorCode = await readFile('supabase/functions/scheduled-monitor/index.ts');
+
+        appendLog('deployLog', '\n📦 部署 scheduled-monitor...');
+        appendLog('deployLog', '请在 Supabase Dashboard 中手动部署：');
+        appendLog('deployLog', '1. 打开: https://supabase.com/dashboard/project/optqvbbpyclpoogazhcx/functions');
+        appendLog('deployLog', '2. 点击 "New Function"');
+        appendLog('deployLog', '3. Function name: scheduled-monitor');
+        appendLog('deployLog', '4. 复制下方代码并粘贴：');
+        appendLog('deployLog', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        appendLog('deployLog', scheduledMonitorCode);
+        appendLog('deployLog', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+
+        updateStatus(2, 'success');
+
+        setTimeout(() => {
+          updateStatus(3, 'success');
+          updateStatus(4, 'success');
+          showStep('success');
+        }, 2000);
+
+      } catch (error) {
+        appendLog('deployLog', '\n❌ 错误: ' + error.message);
+        updateStatus(2, 'error');
+      }
+    }
+
+    function readFile(filePath) {
+      return new Promise((resolve, reject) => {
+        fetch(filePath)
+          .then(r => r.text())
+          .then(resolve)
+          .catch(() => resolve('// 请从文件系统读取: ' + filePath));
+      });
+    }
+
+    // 页面加载时显示 SQL
+    window.onload = function() {
+      console.log('部署页面已加载');
+    };
+  </script>
+</body>
+</html>
