@@ -208,7 +208,7 @@ export function useEmailNotifications() {
   /**
    * 批量发送预警邮件（多个预警）
    */
-  const sendBatchAlerts = async (alerts: Alert[]): Promise<number> {
+  const sendBatchAlerts = async (alerts: Alert[]): Promise<number> => {
     if (!user || !isAuthenticated) return 0;
 
     let sentCount = 0;
