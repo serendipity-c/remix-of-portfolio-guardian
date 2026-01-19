@@ -13,27 +13,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { 
-  Bell, 
-  Newspaper, 
-  Zap, 
+import {
+  Bell,
+  Newspaper,
+  Zap,
   Filter,
   CheckCircle2,
   AlertCircle,
   Clock,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DailyMarketBrief, FilterStats } from './DailyMarketBrief';
 import { BreakingPushManager, BreakingIndicator } from './BreakingPush';
-import { 
-  PushMessage, 
-  BreakingPush,
+import {
+  PushMessage,
+  BreakingPush as BreakingPushType,
   getDailyPushStats,
   tripleFilter,
-  CATEGORY_LABELS
+  CATEGORY_LABELS,
 } from '@/services/messagePushService';
 import { Stock } from '@/types/stock';
+import { useEmailNotifications } from '@/hooks/useEmailNotifications';
 
 interface MessagePushPanelProps {
   className?: string;
@@ -42,7 +43,7 @@ interface MessagePushPanelProps {
 
 export function MessagePushPanel({ className, watchlistStocks = [] }: MessagePushPanelProps) {
   const [activeTab, setActiveTab] = useState('daily');
-  const [breakingPushes, setBreakingPushes] = useState<BreakingPush[]>([]);
+  const [breakingPushes, setBreakingPushes] = useState<BreakingPushType[]>([]);
   const [filterStats, setFilterStats] = useState<FilterStats>({
     total: 0,
     passed: 0,
@@ -50,29 +51,40 @@ export function MessagePushPanel({ className, watchlistStocks = [] }: MessagePus
     byReason: {
       importance: 0,
       certainty: 0,
-      forwardLooking: 0
+      forwardLooking: 0,
     },
     bySentiment: {
       bullish: 0,
       bearish: 0,
-      neutral: 0
-    }
+      neutral: 0,
+    },
   });
 
+  const { sendBreakingNews } = useEmailNotifications();
   const stats = getDailyPushStats();
-  const watchlistSymbols = watchlistStocks.map(s => s.symbol);
-  const watchlistNames = watchlistStocks.map(s => s.name);
+  const watchlistSymbols = watchlistStocks.map((s) => s.symbol);
+  const watchlistNames = watchlistStocks.map((s) => s.name);
 
   const handleDismissBreaking = (id: string) => {
-    setBreakingPushes(prev => prev.filter(p => p.id !== id));
+    setBreakingPushes((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  // 处理突发新闻邮件发送
+  const handleBreakingNewsEmail = async (push: BreakingPushType) => {
+    try {
+      await sendBreakingNews(push.message);
+    } catch (error) {
+      console.error('发送突发新闻邮件失败:', error);
+    }
   };
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn('space-y-4', className)}>
       {/* 突发推送管理 */}
-      <BreakingPushManager 
-        pushes={breakingPushes} 
-        onDismiss={handleDismissBreaking} 
+      <BreakingPushManager
+        pushes={breakingPushes}
+        onDismiss={handleDismissBreaking}
+        onEmailSent={handleBreakingNewsEmail}
       />
 
       {/* 主面板 */}
@@ -90,10 +102,7 @@ export function MessagePushPanel({ className, watchlistStocks = [] }: MessagePus
                 </Badge>
               )}
               {breakingPushes.length > 0 && (
-                <BreakingIndicator 
-                  count={breakingPushes.length}
-                  onClick={() => {}}
-                />
+                <BreakingIndicator count={breakingPushes.length} onClick={() => {}} />
               )}
             </div>
           </div>
@@ -101,7 +110,7 @@ export function MessagePushPanel({ className, watchlistStocks = [] }: MessagePus
             仅推送与自选股相关的重要信息
           </p>
         </CardHeader>
-        
+
         <CardContent className="pt-0">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-2 mb-4">
@@ -116,10 +125,7 @@ export function MessagePushPanel({ className, watchlistStocks = [] }: MessagePus
             </TabsList>
 
             <TabsContent value="daily" className="mt-0">
-              <DailyMarketBrief 
-                watchlistStocks={watchlistStocks} 
-                onStatsChange={setFilterStats}
-              />
+              <DailyMarketBrief watchlistStocks={watchlistStocks} onStatsChange={setFilterStats} />
             </TabsContent>
 
             <TabsContent value="filter" className="mt-0">

@@ -363,3 +363,128 @@ export interface SignalProcessingConfig {
     high: number;
   };
 }
+
+// ==================== 邮件通知系统 ====================
+
+// 邮件类型
+export type EmailNotificationType =
+  | 'alert'              // 预警邮件
+  | 'daily_brief'        // 每日简报
+  | 'breaking_news';     // 突发新闻
+
+// 邮件状态
+export type EmailStatus = 'pending' | 'sent' | 'failed';
+
+// 邮件优先级
+export type EmailPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+// 邮件偏好配置
+export interface EmailPreferences {
+  enabled: boolean;                      // 总开关
+  email: string;                         // 接收邮箱
+  alertNotifications: {
+    enabled: boolean;                    // 预警邮件开关
+    minSeverity: 'critical' | 'warning' | 'info';  // 最低预警级别
+    stocks: string[];                    // 监控的股票代码（空=全部）
+  };
+  dailyBrief: {
+    enabled: boolean;                    // 每日简报开关
+    time: string;                        // 发送时间 (HH:mm 格式)
+    timezone: string;                    // 时区
+    includeContent: {
+      watchlist: boolean;                // 包含自选股动态
+      alerts: boolean;                   // 包含今日预警
+      marketSummary: boolean;            // 包含市场总结
+      technicalSignals: boolean;         // 包含技术信号
+    };
+  };
+  breakingNews: {
+    enabled: boolean;                    // 突发新闻开关
+    quietHours: {
+      enabled: boolean;                  // 启用勿扰模式
+      start: string;                     // 开始时间 (HH:mm)
+      end: string;                       // 结束时间 (HH:mm)
+    };
+    categories: MessageCategory[];       // 关注的新闻类别
+  };
+  frequencyLimit: {
+    maxPerDay: number;                   // 每日最大邮件数
+    maxPerHour: number;                  // 每小时最大邮件数
+  };
+}
+
+// 邮件模板数据
+export interface EmailTemplateData {
+  to: string;
+  subject: string;
+  type: EmailNotificationType;
+  priority: EmailPriority;
+  data: {
+    // 预警邮件数据
+    alert?: {
+      stockSymbol: string;
+      stockName: string;
+      alertType: AlertTriggerType;
+      severity: 'critical' | 'warning' | 'info';
+      message: string;
+      currentPrice?: number;
+      changePercent?: number;
+      timestamp: Date;
+    };
+    // 每日简报数据
+    dailyBrief?: {
+      date: Date;
+      watchlistSummary: {
+        symbol: string;
+        name: string;
+        price: number;
+        change: number;
+        changePercent: number;
+      }[];
+      alerts: {
+        count: number;
+        items: Array<{
+          stockSymbol: string;
+          message: string;
+          severity: string;
+        }>;
+      };
+      marketSummary?: string;
+      technicalSignals?: Array<{
+        stockSymbol: string;
+        signal: string;
+        type: string;
+      }>;
+    };
+    // 突发新闻数据
+    breakingNews?: {
+      title: string;
+      content: string;
+      category: MessageCategory;
+      relatedStocks: string[];
+      timestamp: Date;
+      priority: 'high' | 'urgent';
+    };
+  };
+}
+
+// 邮件发送记录
+export interface EmailLog {
+  id: string;
+  userId: string;
+  type: EmailNotificationType;
+  status: EmailStatus;
+  priority: EmailPriority;
+  to: string;
+  subject: string;
+  error?: string;
+  sentAt?: Date;
+  createdAt: Date;
+}
+
+// 邮件发送结果
+export interface EmailSendResult {
+  success: boolean;
+  messageId?: string;
+  error?: string;
+}

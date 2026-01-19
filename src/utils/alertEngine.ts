@@ -539,6 +539,9 @@ export function evaluateMarginChange(
   };
 }
 
+// 邮件发送回调类型
+export type EmailSendCallback = (alert: Alert) => Promise<boolean>;
+
 // 批量评估并生成警报
 export function processAlerts(
   inputs: AlertInput[],
@@ -546,10 +549,11 @@ export function processAlerts(
   userPreferences?: UserPreferences,
   pushRules?: PushRuleConfig,
   sourceWeights?: Record<SourceType, SourceWeightConfig>,
-  pushThresholds?: PushThresholds
+  pushThresholds?: PushThresholds,
+  emailCallback?: EmailSendCallback  // 新增：邮件发送回调
 ): Alert[] {
   const alerts: Alert[] = [];
-  
+
   for (const input of inputs) {
     const result = evaluateAlert(
       input,
@@ -559,9 +563,9 @@ export function processAlerts(
       sourceWeights,
       pushThresholds
     );
-    
+
     if (result.shouldPush) {
-      alerts.push({
+      const alert: Alert = {
         id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         stockSymbol: input.stockSymbol,
         message: input.message,
@@ -573,12 +577,25 @@ export function processAlerts(
         scoring: result.scoring,
         actionable: result.severity !== 'info',
         suggestedAction: result.suggestedAction
-      });
+      };
+
+      alerts.push(alert);
+
+      // 如果提供了邮件回调，异步发送邮件
+      if (emailCallback) {
+        // 只对 warning 和 critical 级别的预警发送邮件
+        if (alert.severity === 'warning' || alert.severity === 'critical') {
+          // 异步发送，不阻塞主流程
+          emailCallback(alert).catch(error => {
+            console.error('发送预警邮件失败:', error);
+          });
+        }
+      }
     }
   }
-  
+
   // 按最终得分排序
-  return alerts.sort((a, b) => 
+  return alerts.sort((a, b) =>
     (b.scoring?.finalScore ?? 0) - (a.scoring?.finalScore ?? 0)
   );
 }

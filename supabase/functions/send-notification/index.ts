@@ -237,7 +237,7 @@ serve(async (req) => {
       const resend = new Resend(resendApiKey);
 
       const { data, error } = await resend.emails.send({
-        from: '智盯盘 <noreply@yourdomain.com>',
+        from: 'onboarding@resend.dev',
         to,
         subject,
         text,

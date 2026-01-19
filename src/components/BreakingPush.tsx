@@ -162,28 +162,47 @@ export function BreakingPushCard({ push, onDismiss, className }: BreakingPushPro
 interface BreakingPushManagerProps {
   pushes: BreakingPushType[];
   onDismiss: (id: string) => void;
+  onEmailSent?: (push: BreakingPushType) => void; // 新增：邮件发送回调
 }
 
-export function BreakingPushManager({ pushes, onDismiss }: BreakingPushManagerProps) {
+export function BreakingPushManager({ pushes, onDismiss, onEmailSent }: BreakingPushManagerProps) {
   const [activePush, setActivePush] = useState<BreakingPushType | null>(null);
+  const [emailSent, setEmailSent] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     // 只显示最新的未处理推送
     const latestPush = pushes[pushes.length - 1];
     if (latestPush && latestPush.id !== activePush?.id) {
       setActivePush(latestPush);
+
+      // 自动发送突发新闻邮件（如果启用了）
+      if (latestPush && !emailSent.has(latestPush.id)) {
+        sendBreakingNewsEmail(latestPush);
+        setEmailSent(prev => new Set([...prev, latestPush.id]));
+      }
     }
   }, [pushes]);
+
+  // 发送突发新闻邮件
+  const sendBreakingNewsEmail = async (push: BreakingPushType) => {
+    if (onEmailSent) {
+      try {
+        onEmailSent(push);
+      } catch (error) {
+        console.error('发送突发新闻邮件失败:', error);
+      }
+    }
+  };
 
   if (!activePush) return null;
 
   return (
-    <BreakingPushCard 
-      push={activePush} 
+    <BreakingPushCard
+      push={activePush}
       onDismiss={() => {
         onDismiss(activePush.id);
         setActivePush(null);
-      }} 
+      }}
     />
   );
 }
