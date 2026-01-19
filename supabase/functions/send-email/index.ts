@@ -323,16 +323,8 @@ serve(async (req) => {
   }
 
   try {
-    const { data, error } = await req.json();
-
-    if (error) {
-      return new Response(
-        JSON.stringify({ success: false, error: error.message }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
-      );
-    }
-
-    const templateData: EmailTemplateData = data;
+    // 直接解析请求体为 EmailTemplateData
+    const templateData: EmailTemplateData = await req.json();
 
     // 获取 Resend API Key（从环境变量中获取）
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
@@ -355,8 +347,8 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Portfolio Guardian <noreply@portfolio-guardian.com>',
-        to: [templateData.to],
+        from: 'onboarding@resend.dev',
+        to: templateData.to,
         subject: templateData.subject,
         html: emailHtml,
       }),
