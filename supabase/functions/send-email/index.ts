@@ -347,7 +347,7 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'onboarding@resend.dev',
+        from: 'noreply@chenzhaoqi.asia',
         to: templateData.to,
         subject: templateData.subject,
         html: emailHtml,
