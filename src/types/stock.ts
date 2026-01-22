@@ -1,3 +1,6 @@
+// Re-export MessageCategory from messagePushService for email preferences
+export type { MessageCategory } from '@/services/messagePushService';
+
 export interface Stock {
   id: string;
   symbol: string;

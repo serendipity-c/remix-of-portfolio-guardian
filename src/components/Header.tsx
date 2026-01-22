@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, Bell, Settings, TrendingUp, Brain, User, LogOut, LogIn, Shield, Download, Loader2 } from 'lucide-react';
+import { Activity, Bell, Settings, TrendingUp, Brain, User, LogOut, LogIn, Shield, Download, Loader2, Mail } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -23,16 +23,18 @@ interface HeaderProps {
   isMonitoring: boolean;
   onToggleMonitoring: () => void;
   onOpenSettings: () => void;
+  onOpenEmailSettings?: () => void;
   onOpenAlerts: () => void;
   isAIScanning?: boolean;
   actionableCount?: number;
 }
 
-export function Header({ 
-  unreadAlerts, 
-  isMonitoring, 
+export function Header({
+  unreadAlerts,
+  isMonitoring,
   onToggleMonitoring,
   onOpenSettings,
+  onOpenEmailSettings,
   onOpenAlerts,
   isAIScanning = false,
   actionableCount = 0,
@@ -217,6 +219,18 @@ export function Header({
                 <Download className="w-5 h-5" />
               )}
             </Button>
+
+            {/* Email Settings */}
+            {onOpenEmailSettings && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onOpenEmailSettings}
+                title="邮件设置"
+              >
+                <Mail className="w-5 h-5" />
+              </Button>
+            )}
 
             {/* Settings */}
             <Button

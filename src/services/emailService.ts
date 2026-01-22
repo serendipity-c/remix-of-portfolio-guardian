@@ -59,13 +59,20 @@ export const DEFAULT_EMAIL_PREFERENCES: EmailPreferences = {
  */
 export async function getUserEmailPreferences(userId: string): Promise<EmailPreferences | null> {
   try {
+    // 使用 maybeSingle() 而不是 single()，因为用户可能还没有数据
     const { data, error } = await supabase
       .from('user_email_preferences')
       .select('*')
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
+    if (error) {
+      console.error('获取邮件偏好失败:', error);
+      return DEFAULT_EMAIL_PREFERENCES;
+    }
+
+    if (!data) {
+      console.log('用户邮件偏好不存在，返回默认配置');
       return DEFAULT_EMAIL_PREFERENCES;
     }
 
@@ -91,22 +98,74 @@ export async function updateUserEmailPreferences(
   preferences: Partial<EmailPreferences>
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    console.log('📧 开始保存邮件偏好, userId:', userId);
+    console.log('📧 偏好数据:', JSON.stringify(preferences, null, 2));
+
+    // Convert camelCase to snake_case for Supabase
+    const dbData: any = {
+      user_id: userId,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (preferences.enabled !== undefined) dbData.enabled = preferences.enabled;
+    if (preferences.email !== undefined) dbData.email = preferences.email;
+    if (preferences.alertNotifications !== undefined) {
+      dbData.alert_notifications = preferences.alertNotifications;
+    }
+    if (preferences.dailyBrief !== undefined) {
+      dbData.daily_brief = preferences.dailyBrief;
+    }
+    if (preferences.breakingNews !== undefined) {
+      dbData.breaking_news = preferences.breakingNews;
+    }
+    if (preferences.frequencyLimit !== undefined) {
+      dbData.frequency_limit = preferences.frequencyLimit;
+    }
+
+    console.log('📧 准备写入数据库:', JSON.stringify(dbData, null, 2));
+
+    // 先检查是否存在
+    const { data: existing } = await supabase
       .from('user_email_preferences')
-      .upsert({
-        user_id: userId,
-        ...preferences,
-        updated_at: new Date().toISOString(),
-      });
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    let result;
+    if (existing) {
+      // 更新现有记录
+      console.log('📧 更新现有记录');
+      result = await supabase
+        .from('user_email_preferences')
+        .update(dbData)
+        .eq('user_id', userId)
+        .select();
+    } else {
+      // 插入新记录
+      console.log('📧 插入新记录');
+      result = await supabase
+        .from('user_email_preferences')
+        .insert(dbData)
+        .select();
+    }
+
+    const { data, error } = result;
 
     if (error) {
-      console.error('更新邮件偏好失败:', error);
+      console.error('❌ 更新邮件偏好失败:', error);
+      console.error('❌ 错误详情:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
       return false;
     }
 
+    console.log('✅ 保存成功:', data);
     return true;
   } catch (error) {
-    console.error('更新邮件偏好失败:', error);
+    console.error('❌ 更新邮件偏好异常:', error);
     return false;
   }
 }

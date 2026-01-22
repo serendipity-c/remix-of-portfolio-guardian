@@ -3,24 +3,27 @@ import { Header } from '@/components/Header';
 import { MessagePushPanel } from '@/components/MessagePushPanel';
 import { WatchlistPanel } from '@/components/WatchlistPanel';
 import { SettingsDialog } from '@/components/SettingsDialog';
+import { EmailPreferencesPanel } from '@/components/EmailPreferencesPanel';
+import { EmailSystemDiagnostics } from '@/components/EmailSystemDiagnostics';
 import { Alert, MonitoringSettings } from '@/types/stock';
 import { toast } from 'sonner';
 import { useWatchlist } from '@/hooks/useWatchlist';
 
 const Index = () => {
-  const { 
-    stocks, 
-    isLoading, 
-    isAuthenticated, 
-    addStock, 
-    removeStock, 
-    refreshQuotes, 
-    reload 
+  const {
+    stocks,
+    isLoading,
+    isAuthenticated,
+    addStock,
+    removeStock,
+    refreshQuotes,
+    reload
   } = useWatchlist();
-  
+
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [isMonitoring, setIsMonitoring] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [showEmailSettings, setShowEmailSettings] = useState(false);
   const [settings, setSettings] = useState<MonitoringSettings>({
     interval: 300,
     enableNews: true,
@@ -41,11 +44,12 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header 
+      <Header
         unreadAlerts={unreadAlerts}
         isMonitoring={isMonitoring}
         onToggleMonitoring={handleToggleMonitoring}
         onOpenSettings={() => setShowSettings(true)}
+        onOpenEmailSettings={() => setShowEmailSettings(true)}
         onOpenAlerts={() => {}}
         isAIScanning={false}
         actionableCount={0}
@@ -75,12 +79,20 @@ const Index = () => {
         </div>
       </main>
       
-      <SettingsDialog 
+      <SettingsDialog
         settings={settings}
         open={showSettings}
         onClose={() => setShowSettings(false)}
         onUpdate={setSettings}
       />
+
+      <EmailPreferencesPanel
+        open={showEmailSettings}
+        onOpenChange={setShowEmailSettings}
+      />
+
+      {/* 邮件系统诊断工具 */}
+      <EmailSystemDiagnostics />
     </div>
   );
 };

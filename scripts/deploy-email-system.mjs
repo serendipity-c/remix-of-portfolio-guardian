@@ -1,6 +1,11 @@
 /**
  * Email System Deployment Script
  * Creates database table and deploys Edge Function
+ *
+ * Required environment variables:
+ * - SUPABASE_URL: Your Supabase project URL
+ * - SUPABASE_SERVICE_KEY: Your Supabase service role key
+ * - RESEND_API_KEY: Your Resend API key (optional, for email sending)
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -10,10 +15,18 @@ import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// Configuration from .env
-const SUPABASE_URL = 'https://optqvbbpyclpoogazhcx.supabase.co';
-const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9wdHF2YmJweWNscG9vZ2F6aGN4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODQzMTE2OSwiZXhwIjoyMDg0MDA3MTY5fQ.vIQWqEXqLrIHr8wAwPPPDcyLJPdQ6z6H5DQZNFqJhVo';
-const RESEND_API_KEY = 're_LzDgz9wj_NDGRsxrUwycRHBZ44g1VaTTo';
+// Configuration from environment variables
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+
+// Validate required environment variables
+if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+  console.error('❌ Missing required environment variables:');
+  console.error('   SUPABASE_URL and SUPABASE_SERVICE_KEY are required');
+  console.error('\n💡 Usage: SUPABASE_URL=xxx SUPABASE_SERVICE_KEY=xxx node deploy-email-system.mjs');
+  process.exit(1);
+}
 
 console.log('🚀 Starting Email System Deployment...\n');
 
@@ -100,31 +113,25 @@ async function deployEdgeFunction() {
 }
 
 async function configureEnvironmentVariables() {
-  console.log('🔧 Configuring environment variables...');
+  console.log('🔧 Environment variables configuration...');
 
-  try {
-    // Set RESEND_API_KEY environment variable via Supabase API
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
-      method: 'PATCH',
-      headers: {
-        'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        env: {
-          RESEND_API_KEY: RESEND_API_KEY,
-        },
-      }),
-    });
-
-    console.log('   ⚠️  Environment variables need to be set manually in Supabase Dashboard');
-    console.log(`   📝 Go to: https://supabase.com/dashboard/project/optqvbbpyclpoogazhcx/functions/send-email`);
-    console.log(`   🔑 Add: RESEND_API_KEY = ${RESEND_API_KEY}\n`);
-    return true;
-  } catch (error) {
-    console.error('   ❌ Error configuring env vars:', error.message);
-    return false;
+  if (RESEND_API_KEY) {
+    console.log('   ✅ RESEND_API_KEY is set (will be configured in Supabase Dashboard)');
+  } else {
+    console.log('   ⚠️  RESEND_API_KEY not set in environment');
   }
+
+  console.log('\n   📝 To complete email setup, configure environment variables in Supabase Dashboard:');
+  console.log(`   1. Go to: https://supabase.com/dashboard/project/${extractProjectId()}/functions/send-email`);
+  console.log('   2. Add environment variable: RESEND_API_KEY = your-resend-api-key');
+  console.log('   3. Get your API key from: https://resend.com/api-keys\n');
+  return true;
+}
+
+function extractProjectId() {
+  // Extract project ID from SUPABASE_URL
+  const match = SUPABASE_URL.match(/https?:\/\/([^.]+)\.supabase\.co/);
+  return match ? match[1] : 'your-project-id';
 }
 
 async function main() {
