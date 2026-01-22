@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>邮件发送功能设置</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      max-width: 900px;
+      width: 100%;
+      padding: 40px;
+    }
+    h1 { color: #333; margin-bottom: 10px; }
+    .subtitle { color: #666; margin-bottom: 30px; }
+
+    .step {
+      background: #f8f9fa;
+      border: 2px solid #e9ecef;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .step-number {
+      background: #667eea;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+    .step-title { font-size: 18px; font-weight: 600; color: #333; }
+    .step-content { font-size: 14px; color: #666; line-height: 1.8; }
+
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 16px 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      margin: 5px;
+      transition: transform 0.2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+
+    .code-block {
+      background: #1e1e1e;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    .success { color: #28a745; font-weight: 600; }
+    .info { color: #17a2b8; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📧 邮件发送功能设置</h1>
+    <p class="subtitle">完成这些步骤后，你将收到投资提醒邮件</p>
+
+    <!-- 步骤1: 部署 Edge Function -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">1</div>
+        <div class="step-title">部署 send-email Edge Function</div>
+      </div>
+      <div class="step-content">
+        <p><strong>操作步骤：</strong></p>
+        <ol style="margin-left: 20px; line-height: 2;">
+          <li>点击下方按钮打开 Edge Functions 页面</li>
+          <li>点击 "New Function" 创建新函数</li>
+          <li>函数名称输入：<code>send-email</code></li>
+          <li>验证方式选择：<code>Require verification</code></li>
+          <li>打开文件：<code>C:\Users\86151\remix-of-portfolio-guardian\supabase\functions\send-email\index.ts</code></li>
+          <li>复制全部内容，粘贴到编辑器</li>
+          <li>点击 "Deploy" 部署</li>
+          <li>看到绿色成功提示后，点击下方的"我已完成"</li>
+        </ol>
+
+        <a href="https://supabase.com/dashboard/project/ayjxvejaztusajdntbkh/functions" target="_blank" class="btn">
+          打开 Edge Functions 页面 ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- 步骤2: 配置 Resend API Key -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">2</div>
+        <div class="step-title">配置 Resend API Key</div>
+      </div>
+      <div class="step-content">
+        <p><strong>操作步骤：</strong></p>
+        <ol style="margin-left: 20px; line-height: 2;">
+          <li>点击下方按钮打开 Supabase Edge Functions 设置页面</li>
+          <li>找到 "Environment Variables" 部分</li>
+          <li>添加新的环境变量：
+            <ul style="margin-left: 20px; margin-top: 10px;">
+              <li><strong>Name</strong>: <code>RESEND_API_KEY</code></li>
+              <li><strong>Value</strong>: <code>re_Y2fueVbT_5JnH53cniPoFD5BDHE15mgLX</code></li>
+            </ul>
+          </li>
+          <li>点击 "Save" 保存</li>
+        </ol>
+
+        <a href="https://supabase.com/dashboard/project/ayjxvejaztusajdntbkh/settings/functions" target="_blank" class="btn">
+          打开 Functions 设置页面 ↗
+        </a>
+
+        <p style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 4px; font-size: 13px;">
+          💡 <strong>提示：</strong> Resend API Key 已在项目配置中，直接复制使用即可
+        </p>
+      </div>
+    </div>
+
+    <!-- 步骤3: 测试邮件发送 -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">3</div>
+        <div class="step-title">测试邮件发送</div>
+      </div>
+      <div class="step-content">
+        <p><strong>测试步骤：</strong></p>
+        <ol style="margin-left: 20px; line-height: 2;">
+          <li>在下方输入你的邮箱地址</li>
+          <li>点击 "发送测试邮件" 按钮</li>
+          <li>检查邮箱是否收到测试邮件</li>
+          <li>如果收到，说明邮件发送功能正常！</li>
+        </ol>
+
+        <div style="margin-top: 15px;">
+          <input
+            type="email"
+            id="testEmail"
+            placeholder="your-email@example.com"
+            value="2283161526@qq.com"
+            style="padding: 10px; border: 1px solid #ddd; border-radius: 4px; width: 300px; margin-right: 10px;"
+          >
+          <button class="btn" onclick="sendTestEmail()">发送测试邮件</button>
+        </div>
+
+        <div id="testResult" style="margin-top: 15px; padding: 10px; border-radius: 4px; display: none;"></div>
+      </div>
+    </div>
+
+    <!-- 步骤4: 了解邮件触发条件 -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">4</div>
+        <div class="step-title">了解邮件触发条件</div>
+      </div>
+      <div class="step-content">
+        <p><strong>邮件会在以下情况下自动发送：</strong></p>
+
+        <div style="margin-top: 15px;">
+          <p style="font-weight: 600; color: #333;">1. 🚨 预警邮件（需要在邮件偏好中开启）</p>
+          <ul style="margin-left: 20px; margin-top: 5px;">
+            <li>自选股价格异动（涨跌超过阈值）</li>
+            <li>成交量异常放大</li>
+            <li>技术指标信号触发</li>
+          </ul>
+        </div>
+
+        <div style="margin-top: 15px;">
+          <p style="font-weight: 600; color: #333;">2. 📊 每日简报（需要在邮件偏好中开启）</p>
+          <ul style="margin-left: 20px; margin-top: 5px;">
+            <li>每日收盘后发送（默认 17:00）</li>
+            <li>包含自选股动态、今日预警、市场总结</li>
+          </ul>
+        </div>
+
+        <div style="margin-top: 15px;">
+          <p style="font-weight: 600; color: #333;">3. 📰 突发新闻（需要在邮件偏好中开启）</p>
+          <ul style="margin-left: 20px; margin-top: 5px;">
+            <li>重大政策发布</li>
+            <li>重要经济数据</li>
+            <li>市场重大事件</li>
+          </ul>
+        </div>
+
+        <p style="margin-top: 15px; padding: 10px; background: #d1fae5; border-radius: 4px; font-size: 13px;">
+          ✅ <strong>重要：</strong>请确保在应用的邮件偏好设置中开启了对应的邮件类型
+        </p>
+      </div>
+    </div>
+
+    <!-- 完成提示 -->
+    <div id="completion" style="display:none; text-align: center; padding: 40px 0;">
+      <div style="font-size: 64px; margin-bottom: 20px;">🎉</div>
+      <h2 style="color: #4caf50; margin-bottom: 10px;">邮件功能设置完成！</h2>
+      <p style="color: #666; margin-bottom: 30px;">
+        现在你会收到投资相关的邮件提醒
+      </p>
+      <a href="http://localhost:8082/" target="_blank" class="btn" style="font-size: 18px; padding: 20px 40px;">
+        返回应用 🚀
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const FUNCTION_URL = 'https://ayjxvejaztusajdntbkh.supabase.co/functions/v1/send-email';
+    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5anh2ZWphem9kdXNhamRubnRiaGgiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc2ODQzMTE2OSwiZXhwIjoyMDg0MDA3MTY5fQ.qK6TbKvYjk_sPJm4gN6oNL_TXpnYGlXyXLppZLpwLMQ';
+
+    async function sendTestEmail() {
+      const email = document.getElementById('testEmail').value;
+      const resultDiv = document.getElementById('testResult');
+
+      if (!email) {
+        resultDiv.style.display = 'block';
+        resultDiv.style.background = '#fee2e2';
+        resultDiv.innerHTML = '<span style="color: #991b1b;">❌ 请输入邮箱地址</span>';
+        return;
+      }
+
+      resultDiv.style.display = 'block';
+      resultDiv.style.background = '#dbeafe';
+      resultDiv.innerHTML = '<span style="color: #1e40af;">⏳ 正在发送测试邮件...</span>';
+
+      try {
+        const response = await fetch(FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${ANON_KEY}`,
+            'apikey': ANON_KEY
+          },
+          body: JSON.stringify({
+            emailRequest: {
+              to: email,
+              subject: '🎉 Portfolio Guardian - 测试邮件',
+              html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 8px;">
+                    <h1>🎉 测试成功！</h1>
+                  </div>
+                  <div style="padding: 30px; background: #f9f9f9;">
+                    <p>恭喜！你的邮件发送功能已正常工作。</p>
+                    <p>从现在起，你将收到：</p>
+                    <ul>
+                      <li>🚨 自选股价格预警</li>
+                      <li>📊 每日市场简报</li>
+                      <li>📰 重大突发新闻</li>
+                    </ul>
+                    <p style="color: #666; font-size: 14px; margin-top: 20px;">
+                      这是一封自动发送的测试邮件，无需回复。
+                    </p>
+                  </div>
+                </div>
+              `
+            }
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          resultDiv.style.background = '#d1fae5';
+          resultDiv.innerHTML = '<span style="color: #065f46; font-weight: 600;">✅ 测试邮件已发送！请检查邮箱（可能在垃圾邮件文件夹）</span>';
+        } else {
+          resultDiv.style.background = '#fee2e2';
+          resultDiv.innerHTML = `<span style="color: #991b1b;">❌ 发送失败：${data.error || '未知错误'}</span>`;
+        }
+      } catch (error) {
+        resultDiv.style.background = '#fee2e2';
+        resultDiv.innerHTML = `<span style="color: #991b1b;">❌ 发送失败：${error.message}</span>`;
+      }
+    }
+  </script>
+</body>
+</html>

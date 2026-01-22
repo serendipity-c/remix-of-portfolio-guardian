@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>邮件发送测试 - 使用测试邮箱</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    h1 { color: #333; margin-bottom: 20px; }
+    .info-box {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .warning-box {
+      background: #fff3e0;
+      border-left: 4px solid #ff9800;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .success-box {
+      background: #e8f5e9;
+      border-left: 4px solid #4caf50;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    input[type="email"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin: 10px 0;
+      font-size: 16px;
+    }
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover { transform: translateY(-2px); }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      display: none;
+    }
+    .code {
+      background: #1e1e1e;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📧 邮件发送功能测试</h1>
+
+    <div class="warning-box">
+      <strong>⚠️ Resend API 限制：</strong><br>
+      测试模式下只能发送到 Resend 账号注册的邮箱。<br>
+      要发送到其他邮箱（如 QQ 邮箱），需要验证域名。
+    </div>
+
+    <div class="info-box">
+      <strong>📋 当前 Resend 测试邮箱：</strong><br>
+      <code>dileonardomeiersxkdio5103@gmail.com</code>
+    </div>
+
+    <div style="margin: 30px 0;">
+      <label style="font-weight: 600; display: block; margin-bottom: 5px;">接收测试邮件的邮箱：</label>
+      <input type="email" id="testEmail" value="dileonardomeiersxkdio5103@gmail.com" placeholder="test@example.com">
+      <button onclick="sendTestEmail()">发送测试邮件</button>
+    </div>
+
+    <div id="result"></div>
+
+    <div class="info-box">
+      <strong>💡 如何发送到 QQ 邮箱（2283161526@qq.com）？</strong><br><br>
+
+      <strong>方法 1：验证域名（推荐）</strong>
+      <ol style="margin-left: 20px; margin-top: 10px;">
+        <li>访问 <a href="https://resend.com/domains" target="_blank">resend.com/domains</a></li>
+        <li>添加并验证你的域名（需要 DNS 配置）</li>
+        <li>修改 send-email Edge Function 的 from 地址</li>
+      </ol>
+
+      <strong>方法 2：使用其他邮件服务</strong>
+      <ol style="margin-left: 20px; margin-top: 10px;">
+        <li>注册 SendGrid（免费 100 封/天）</li>
+        <li>注册 Mailgun（免费 5000 封/月）</li>
+        <li>修改 send-email Edge Function 使用新服务</li>
+      </ol>
+    </div>
+
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+      <strong>📝 验证步骤：</strong>
+      <ol>
+        <li>使用上面的测试邮箱（dileonardomeiersxkdio5103@gmail.com）</li>
+        <li>点击"发送测试邮件"</li>
+        <li>登录该邮箱查看是否收到</li>
+        <li>如果收到，说明邮件功能正常！</li>
+        <li>然后可以配置域名发送到 QQ 邮箱</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const FUNCTION_URL = 'https://ayjxvejaztusajdntbkh.supabase.co/functions/v1/send-email';
+    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5anh2ZWphem9kdXNhamRubnRiaGgiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc2ODQzMTE2OSwiZXhwIjoyMDg0MDA3MTY5fQ.qK6TbKvYjk_sPJm4gN6oNL_TXpnYGlXyXLppZLpwLMQ';
+
+    async function sendTestEmail() {
+      const email = document.getElementById('testEmail').value;
+      const resultDiv = document.getElementById('result');
+
+      if (!email) {
+        resultDiv.style.display = 'block';
+        resultDiv.style.background = '#ffebee';
+        resultDiv.innerHTML = '<strong>❌ 请输入邮箱地址</strong>';
+        return;
+      }
+
+      resultDiv.style.display = 'block';
+      resultDiv.style.background = '#e3f2fd';
+      resultDiv.innerHTML = '<strong>⏳ 正在发送测试邮件...</strong>';
+
+      try {
+        const response = await fetch(FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${ANON_KEY}`,
+            'apikey': ANON_KEY
+          },
+          body: JSON.stringify({
+            to: email,
+            subject: '✅ Portfolio Guardian - 邮件功能测试成功！',
+            type: 'alert',
+            priority: 'normal',
+            data: {
+              alert: {
+                stockSymbol: 'TEST',
+                stockName: '测试成功',
+                alertType: '功能验证',
+                severity: 'info',
+                message: '恭喜！邮件发送功能已正常工作。你现在可以收到投资提醒邮件了！',
+                timestamp: new Date().toISOString()
+              }
+            }
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          resultDiv.style.background = '#e8f5e9';
+          resultDiv.innerHTML = `
+            <strong>✅ 测试邮件已成功发送！</strong><br><br>
+            请检查邮箱：<strong>${email}</strong><br><br>
+            <span style="color: #666; font-size: 14px;">
+              提示：如果 2 分钟后还没收到，请检查垃圾邮件文件夹
+            </span>
+          `;
+        } else {
+          resultDiv.style.background = '#ffebee';
+          resultDiv.innerHTML = `
+            <strong>❌ 发送失败</strong><br><br>
+            错误信息：<br>
+            <div class="code">${JSON.stringify(data, null, 2)}</div>
+          `;
+        }
+      } catch (error) {
+        resultDiv.style.background = '#ffebee';
+        resultDiv.innerHTML = `
+          <strong>❌ 发送失败</strong><br><br>
+          错误：${error.message}
+        `;
+      }
+    }
+  </script>
+</body>
+</html>

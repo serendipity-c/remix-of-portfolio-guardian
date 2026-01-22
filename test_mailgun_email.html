@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测试 Mailgun 邮件发送</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    h1 { color: #333; margin-bottom: 20px; }
+    .info-box {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .success-box {
+      background: #e8f5e9;
+      border-left: 4px solid #4caf50;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .error-box {
+      background: #ffebee;
+      border-left: 4px solid #f44336;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    input[type="email"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin: 10px 0;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+    }
+    button:hover { transform: translateY(-2px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      display: none;
+    }
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+      margin-right: 8px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📧 测试 Mailgun 邮件发送</h1>
+
+    <div class="info-box">
+      <strong>📋 配置信息：</strong><br>
+      Edge Function: <code>send-email1</code><br>
+      邮件服务: <strong>Mailgun</strong><br>
+      目标邮箱: <strong>任意邮箱（包括 QQ 邮箱）</strong>
+    </div>
+
+    <div style="margin: 30px 0;">
+      <label style="font-weight: 600; display: block; margin-bottom: 5px;">接收测试邮件的邮箱：</label>
+      <input type="email" id="testEmail" value="2283161526@qq.com" placeholder="your-email@example.com">
+      <button id="sendBtn" onclick="sendTestEmail()">
+        <span id="btnText">🚀 发送测试邮件到 QQ 邮箱</span>
+      </button>
+    </div>
+
+    <div id="result"></div>
+
+    <div class="info-box" style="margin-top: 30px;">
+      <strong>📝 测试说明：</strong><br>
+      1. 输入你的 QQ 邮箱地址<br>
+      2. 点击"发送测试邮件"<br>
+      3. 等待 2-3 分钟<br>
+      4. 检查邮箱（包括垃圾邮件文件夹）<br>
+      5. 收到邮件 = 配置成功！✅
+    </div>
+
+    <div class="info-box">
+      <strong>💡 如果没收到邮件：</strong><br>
+      • 检查垃圾邮件文件夹<br>
+      • 检查推广邮件文件夹（QQ邮箱）<br>
+      • 等待 3-5 分钟（邮件可能有延迟）<br>
+      • 查看 Network 标签检查请求状态
+    </div>
+  </div>
+
+  <script>
+    const FUNCTION_URL = 'https://ayjxvejaztusajdntbkh.supabase.co/functions/v1/send-email1';
+    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5anh2ZWphem9kdXNhamRubnRiaGgiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc2ODQzMTE2OSwiZXhwIjoyMDg0MDA3MTY5fQ.qK6TbKvYjk_sPJm4gN6oNL_TXpnYGlXyXLppZLpwLMQ';
+
+    async function sendTestEmail() {
+      const email = document.getElementById('testEmail').value;
+      const resultDiv = document.getElementById('result');
+      const sendBtn = document.getElementById('sendBtn');
+      const btnText = document.getElementById('btnText');
+
+      if (!email) {
+        resultDiv.style.display = 'block';
+        resultDiv.className = 'error-box';
+        resultDiv.innerHTML = '<strong>❌ 请输入邮箱地址</strong>';
+        return;
+      }
+
+      // 禁用按钮，显示加载状态
+      sendBtn.disabled = true;
+      btnText.innerHTML = '<span class="spinner"></span>正在发送...';
+
+      resultDiv.style.display = 'block';
+      resultDiv.className = 'info-box';
+      resultDiv.innerHTML = '<strong>⏳ 正在发送测试邮件到 ' + email + '...</strong>';
+
+      try {
+        console.log('发送请求到:', FUNCTION_URL);
+
+        const response = await fetch(FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${ANON_KEY}`,
+            'apikey': ANON_KEY
+          },
+          body: JSON.stringify({
+            to: email,
+            subject: '🎉 Portfolio Guardian - Mailgun 邮件测试成功！',
+            type: 'alert',
+            priority: 'normal',
+            data: {
+              alert: {
+                stockSymbol: 'MAILGUN',
+                stockName: '邮件测试',
+                alertType: '功能验证',
+                severity: 'info',
+                message: '恭喜！Mailgun 邮件发送功能已正常工作。你现在可以收到投资提醒邮件到 QQ 邮箱了！',
+                timestamp: new Date().toISOString()
+              }
+            }
+          })
+        });
+
+        console.log('响应状态:', response.status);
+        const data = await response.json();
+        console.log('响应数据:', data);
+
+        // 恢复按钮状态
+        sendBtn.disabled = false;
+        btnText.innerHTML = '🚀 发送测试邮件到 QQ 邮箱';
+
+        if (response.ok) {
+          resultDiv.className = 'success-box';
+          resultDiv.innerHTML = `
+            <strong>✅ 测试邮件已成功发送！</strong><br><br>
+            📮 发送到：<strong>${email}</strong><br><br>
+            📋 邮件 ID：<code>${data.messageId || 'N/A'}</code><br><br>
+            <span style="color: #2e7d32;">🎉 Mailgun 配置成功！</span><br><br>
+            <strong>下一步：</strong><br>
+            1. 检查邮箱（包括垃圾邮件文件夹）<br>
+            2. 如果 2 分钟后还没收到，请检查 spam 文件夹<br>
+            3. QQ 邮箱可能在"推广邮件"或"垃圾邮件"文件夹<br><br>
+            <span style="font-size: 12px; color: #666;">
+              发送时间：${new Date().toLocaleString('zh-CN')}
+            </span>
+          `;
+        } else {
+          resultDiv.className = 'error-box';
+          resultDiv.innerHTML = `
+            <strong>❌ 发送失败</strong><br><br>
+            <strong>错误信息：</strong><br>
+            <code style="display: block; background: #fff; padding: 10px; margin: 10px 0; border-radius: 4px;">
+              ${data.error || JSON.stringify(data, null, 2)}
+            </code><br>
+            <strong>可能的原因：</strong><br>
+            • MAILGUN_API_KEY 环境变量未配置或错误<br>
+            • MAILGUN_DOMAIN 环境变量未配置或错误<br>
+            • Edge Function 代码错误<br>
+            • 网络连接问题<br><br>
+            <strong>解决方法：</strong><br>
+            1. 检查 Supabase Edge Functions 设置页面的环境变量<br>
+            2. 确认 MAILGUN_API_KEY 和 MAILGUN_DOMAIN 都已正确配置<br>
+            3. 重新部署 send-email1 函数
+          `;
+        }
+      } catch (error) {
+        console.error('请求失败:', error);
+
+        // 恢复按钮状态
+        sendBtn.disabled = false;
+        btnText.innerHTML = '🚀 发送测试邮件到 QQ 邮箱';
+
+        resultDiv.className = 'error-box';
+        resultDiv.innerHTML = `
+          <strong>❌ 请求失败</strong><br><br>
+          <strong>错误：</strong> ${error.message}<br><br>
+          <strong>可能的原因：</strong><br>
+          • Edge Function 未部署<br>
+          • 网络连接问题<br>
+          • CORS 错误<br><br>
+          <strong>建议：</strong><br>
+          1. 检查浏览器控制台（F12）查看详细错误<br>
+          2. 确认 send-email1 函数已部署<br>
+          3. 刷新页面重试
+        `;
+      }
+    }
+
+    // 页面加载时显示说明
+    window.onload = function() {
+      console.log('测试页面已加载');
+      console.log('Function URL:', FUNCTION_URL);
+    };
+  </script>
+</body>
+</html>
