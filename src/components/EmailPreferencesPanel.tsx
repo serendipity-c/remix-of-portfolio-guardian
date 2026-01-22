@@ -13,15 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Mail,
-  Bell,
-  Clock,
-  TrendingUp,
-  AlertTriangle,
-  Newspaper,
-  Check,
-} from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   EmailPreferences,
@@ -159,7 +150,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-primary" />
+            <span>📧</span>
             邮件通知设置
           </DialogTitle>
           <DialogDescription>
@@ -207,7 +198,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <AlertTriangle className="w-4 h-4" />
+                      <span>⚠️</span>
                       预警邮件
                     </CardTitle>
                     <CardDescription className="text-xs">自选股触发重要预警时发送邮件</CardDescription>
@@ -279,7 +270,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <TrendingUp className="w-4 h-4" />
+                      <span>📈</span>
                       每日简报
                     </CardTitle>
                     <CardDescription className="text-xs">每日收盘后发送市场总结到邮箱</CardDescription>
@@ -379,7 +370,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <Newspaper className="w-4 h-4" />
+                      <span>📰</span>
                       突发新闻
                     </CardTitle>
                     <CardDescription className="text-xs">重大事件发生时立即发送邮件</CardDescription>
@@ -494,7 +485,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
                                     }));
                                   }}
                                 >
-                                  {isSelected && <Check className="w-3 h-3 mr-1" />}
+                                  {isSelected ? <span>✓</span> : null}
                                   {category.label}
                                 </Badge>
                               );
@@ -510,7 +501,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <Clock className="w-4 h-4" />
+                      <span>⏰</span>
                       发送频率限制
                     </CardTitle>
                     <CardDescription className="text-xs">防止邮件过多打扰</CardDescription>
@@ -569,10 +560,7 @@ export function EmailPreferencesPanel({ open, onOpenChange }: EmailPreferencesPa
             {isSaving ? (
               <span>⏳ 保存中...</span>
             ) : (
-              <>
-                <Check className="w-4 h-4 mr-2" />
-                保存设置
-              </>
+              <span>✓ 保存设置</span>
             )}
           </Button>
         </div>
