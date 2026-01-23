@@ -67,13 +67,19 @@ serve(async (req) => {
     }
 
     const { type, data } = validation;
+
+    // 支持多种AI服务：智谱AI或通义千问
+    const ZHIPU_API_KEY = Deno.env.get('ZHIPU_API_KEY');
     const DASHSCOPE_API_KEY = Deno.env.get('DASHSCOPE_API_KEY');
 
-    if (!DASHSCOPE_API_KEY) {
-      throw new Error('DASHSCOPE_API_KEY is not configured');
+    const aiProvider = ZHIPU_API_KEY ? 'zhipu' : 'dashscope';
+    const apiKey = ZHIPU_API_KEY || DASHSCOPE_API_KEY;
+
+    if (!apiKey) {
+      throw new Error('AI API Key is not configured. Please set ZHIPU_API_KEY or DASHSCOPE_API_KEY');
     }
 
-    console.log(`AI analysis request: type=${type}`);
+    console.log(`AI analysis request: type=${type}, provider=${aiProvider}`);
 
     let systemPrompt = '';
     let userPrompt = '';
@@ -148,48 +154,70 @@ serve(async (req) => {
         throw new Error(`Unknown analysis type: ${type}`);
     }
 
-    // 使用通义千问API (DashScope)
-    const response = await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${DASHSCOPE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'qwen-plus',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-      }),
-    });
+    let response: Response;
+    let content: string;
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: '请求过于频繁，请稍后再试' }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+    if (aiProvider === 'zhipu') {
+      // 使用智谱AI API
+      response = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${ZHIPU_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'glm-4-flash',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: 0.7,
+          max_tokens: 2000,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Zhipu AI API error:', response.status, errorText);
+        throw new Error(`Zhipu AI API error: ${response.status} - ${errorText}`);
       }
-      if (response.status === 401) {
-        return new Response(JSON.stringify({ error: 'API密钥无效或已过期' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+
+      const aiResponse = await response.json();
+      content = aiResponse.choices?.[0]?.message?.content || '';
+      console.log('AI analysis completed successfully with Zhipu AI');
+
+    } else {
+      // 使用通义千问API (DashScope)
+      response = await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${DASHSCOPE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'qwen-plus',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Qwen API error:', response.status, errorText);
+        throw new Error(`Qwen API error: ${response.status} - ${errorText}`);
       }
-      const errorText = await response.text();
-      console.error('Qwen API error:', response.status, errorText);
-      throw new Error(`Qwen API error: ${response.status} - ${errorText}`);
+
+      const aiResponse = await response.json();
+      content = aiResponse.choices?.[0]?.message?.content || '';
+      console.log('AI analysis completed successfully with Qwen');
     }
 
-    const aiResponse = await response.json();
-    const content = aiResponse.choices?.[0]?.message?.content || '';
-
-    console.log('AI analysis completed successfully with Qwen');
-
-    return new Response(JSON.stringify({ 
+    return new Response(JSON.stringify({
       analysis: content,
       type,
+      provider: aiProvider,
       timestamp: new Date().toISOString()
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -197,8 +225,8 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('AI analysis error:', error);
-    return new Response(JSON.stringify({ 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+    return new Response(JSON.stringify({
+      error: error instanceof Error ? error.message : 'Unknown error'
     }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

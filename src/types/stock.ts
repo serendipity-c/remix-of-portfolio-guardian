@@ -372,8 +372,11 @@ export interface SignalProcessingConfig {
 // 邮件类型
 export type EmailNotificationType =
   | 'alert'              // 预警邮件
-  | 'daily_brief'        // 每日简报
-  | 'breaking_news';     // 突发新闻
+  | 'daily_brief'        // 每日简报（已废弃，使用以下三种替代）
+  | 'breaking_news'      // 突发新闻
+  | 'morning_brief'      // 早上9点邮件：新闻摘要+预测
+  | 'midday_review'      // 中午12点邮件：上午行情回顾
+  | 'eod_summary';       // 下午4点半邮件：全天复盘
 
 // 邮件状态
 export type EmailStatus = 'pending' | 'sent' | 'failed';
@@ -390,15 +393,50 @@ export interface EmailPreferences {
     minSeverity: 'critical' | 'warning' | 'info';  // 最低预警级别
     stocks: string[];                    // 监控的股票代码（空=全部）
   };
-  dailyBrief: {
-    enabled: boolean;                    // 每日简报开关
-    time: string;                        // 发送时间 (HH:mm 格式)
-    timezone: string;                    // 时区
+  // 新的三次邮件配置（替代原来的 dailyBrief）
+  morningBrief: {
+    enabled: boolean;                    // 早上9点邮件开关
+    time: string;                        // 发送时间，默认 "09:00"
+    timezone: string;                    // 时区，默认 "Asia/Shanghai"
     includeContent: {
-      watchlist: boolean;                // 包含自选股动态
-      alerts: boolean;                   // 包含今日预警
-      marketSummary: boolean;            // 包含市场总结
-      technicalSignals: boolean;         // 包含技术信号
+      companyNews: boolean;              // 包含上市公司新闻
+      industryNews: boolean;             // 包含行业新闻
+      usMarketNews: boolean;             // 包含美股隔夜新闻
+      aiPrediction: boolean;             // 包含AI预测
+    };
+  };
+  middayReview: {
+    enabled: boolean;                    // 中午12点邮件开关
+    time: string;                        // 发送时间，默认 "12:00"
+    timezone: string;                    // 时区，默认 "Asia/Shanghai"
+    includeContent: {
+      morningPerformance: boolean;       // 包含上午行情表现
+      watchlistTrends: boolean;          // 包含自选股走势
+      afternoonOutlook: boolean;         // 包含下午展望
+    };
+  };
+  eodSummary: {
+    enabled: boolean;                    // 下午4点半邮件开关
+    time: string;                        // 发送时间，默认 "16:30"
+    timezone: string;                    // 时区，默认 "Asia/Shanghai"
+    includeContent: {
+      fullDayRecap: boolean;             // 包含全天回顾
+      watchlistSummary: boolean;         // 包含自选股总结
+      topGainersLosers: boolean;         // 包含涨跌幅榜
+      tradingVolumeAnalysis: boolean;    // 包含成交量分析
+      tomorrowOutlook: boolean;          // 包含明日展望
+    };
+  };
+  // 保留旧的 dailyBrief 以兼容现有配置
+  dailyBrief?: {
+    enabled: boolean;
+    time: string;
+    timezone: string;
+    includeContent: {
+      watchlist: boolean;
+      alerts: boolean;
+      marketSummary: boolean;
+      technicalSignals: boolean;
     };
   };
   breakingNews: {
@@ -434,7 +472,7 @@ export interface EmailTemplateData {
       changePercent?: number;
       timestamp: Date;
     };
-    // 每日简报数据
+    // 每日简报数据（已废弃）
     dailyBrief?: {
       date: Date;
       watchlistSummary: {
@@ -467,6 +505,124 @@ export interface EmailTemplateData {
       relatedStocks: string[];
       timestamp: Date;
       priority: 'high' | 'urgent';
+    };
+    // 早上9点邮件数据：新闻摘要+预测
+    morningBrief?: {
+      date: Date;
+      previousTradingDay: string;         // 前一交易日日期
+      companyNews: Array<{                // 上市公司新闻
+        title: string;
+        summary: string;
+        relatedStocks: string[];
+        importance: 'high' | 'medium' | 'low';
+      }>;
+      industryNews: Array<{               // 行业新闻
+        title: string;
+        summary: string;
+        industry: string;
+        importance: 'high' | 'medium' | 'low';
+      }>;
+      usMarketNews: Array<{               // 美股隔夜新闻
+        title: string;
+        summary: string;
+        impact: string;                   // 对A股的影响
+      }>;
+      aiPrediction: {                     // AI预测
+        overallTrend: 'bullish' | 'bearish' | 'neutral';
+        keyLevels: string;                // 关键点位
+        sectors: string[];                // 关注板块
+        riskFactors: string[];            // 风险因素
+        summary: string;                  // 预测摘要
+      };
+    };
+    // 中午12点邮件数据：上午行情回顾
+    middayReview?: {
+      date: Date;
+      morningMarketSummary: {             // 上午市场总结
+        indexPerformance: Array<{
+          name: string;
+          change: number;
+          changePercent: number;
+        }>;
+        marketSentiment: string;
+        volume: string;
+      };
+      watchlistPerformance: Array<{       // 自选股表现
+        symbol: string;
+        name: string;
+        price: number;
+        change: number;
+        changePercent: number;
+        volume: string;
+      }>;
+      topGainers: Array<{                 // 上午涨幅榜
+        symbol: string;
+        name: string;
+        changePercent: number;
+      }>;
+      topLosers: Array<{                  // 上午跌幅榜
+        symbol: string;
+        name: string;
+        changePercent: number;
+      }>;
+      afternoonOutlook: string;           // 下午展望
+    };
+    // 下午4点半邮件数据：全天复盘
+    eodSummary?: {
+      date: Date;
+      fullDayMarketRecap: {               // 全天市场回顾
+        open: number;
+        high: number;
+        low: number;
+        close: number;
+        volume: string;
+        turnover: string;
+      };
+      indexPerformance: Array<{           // 指数表现
+        name: string;
+        open: number;
+        close: number;
+        change: number;
+        changePercent: number;
+      }>;
+      sectorPerformance: Array<{          // 板块表现
+        sector: string;
+        change: number;
+        topStocks: string[];
+      }>;
+      watchlistSummary: Array<{           // 自选股总结
+        symbol: string;
+        name: string;
+        price: number;
+        change: number;
+        changePercent: number;
+        high: number;
+        low: number;
+        volume: string;
+      }>;
+      topGainers: Array<{                 // 全天涨幅榜
+        symbol: string;
+        name: string;
+        changePercent: number;
+        reason: string;
+      }>;
+      topLosers: Array<{                  // 全天跌幅榜
+        symbol: string;
+        name: string;
+        changePercent: number;
+        reason: string;
+      }>;
+      tradingVolumeAnalysis: string;      // 成交量分析
+      institutionalActivity: {           // 机构动向
+        blockTrades: string;
+        marginTrading: string;
+        shareholderChanges: string;
+      };
+      tomorrowOutlook: {                  // 明日展望
+        prediction: string;
+        keyEvents: string[];
+        riskWarnings: string[];
+      };
     };
   };
 }

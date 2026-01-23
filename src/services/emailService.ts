@@ -19,15 +19,50 @@ import {
   PushMessage,
 } from '@/types/stock';
 
-// 默认邮件偏好配置
+// 默认邮件偏好配置 - 用户注册后默认启用所有邮件
 export const DEFAULT_EMAIL_PREFERENCES: EmailPreferences = {
-  enabled: false,
+  enabled: true,  // 注册后默认启用邮件通知
   email: '',
   alertNotifications: {
-    enabled: true,
+    enabled: true,  // 默认启用预警邮件
     minSeverity: 'warning',
     stocks: [],
   },
+  // 新的三次邮件配置（替代原来的 dailyBrief）
+  morningBrief: {
+    enabled: true,  // 默认启用早上简报
+    time: '09:00',
+    timezone: 'Asia/Shanghai',
+    includeContent: {
+      companyNews: true,
+      industryNews: true,
+      usMarketNews: true,
+      aiPrediction: true,
+    },
+  },
+  middayReview: {
+    enabled: true,  // 默认启用午间回顾
+    time: '12:00',
+    timezone: 'Asia/Shanghai',
+    includeContent: {
+      morningPerformance: true,
+      watchlistTrends: true,
+      afternoonOutlook: true,
+    },
+  },
+  eodSummary: {
+    enabled: true,  // 默认启用收盘总结
+    time: '16:30',
+    timezone: 'Asia/Shanghai',
+    includeContent: {
+      fullDayRecap: true,
+      watchlistSummary: true,
+      topGainersLosers: true,
+      tradingVolumeAnalysis: true,
+      tomorrowOutlook: true,
+    },
+  },
+  // 保留旧的 dailyBrief 以兼容现有配置
   dailyBrief: {
     enabled: false,
     time: '17:00',
@@ -40,7 +75,7 @@ export const DEFAULT_EMAIL_PREFERENCES: EmailPreferences = {
     },
   },
   breakingNews: {
-    enabled: false,
+    enabled: true,  // 默认启用突发新闻
     quietHours: {
       enabled: true,
       start: '23:00',
@@ -80,6 +115,11 @@ export async function getUserEmailPreferences(userId: string): Promise<EmailPref
       enabled: data.enabled ?? DEFAULT_EMAIL_PREFERENCES.enabled,
       email: data.email ?? '',
       alertNotifications: data.alert_notifications ?? DEFAULT_EMAIL_PREFERENCES.alertNotifications,
+      // 新的三次邮件配置
+      morningBrief: data.morning_brief ?? DEFAULT_EMAIL_PREFERENCES.morningBrief,
+      middayReview: data.midday_review ?? DEFAULT_EMAIL_PREFERENCES.middayReview,
+      eodSummary: data.eod_summary ?? DEFAULT_EMAIL_PREFERENCES.eodSummary,
+      // 保留旧的配置以兼容
       dailyBrief: data.daily_brief ?? DEFAULT_EMAIL_PREFERENCES.dailyBrief,
       breakingNews: data.breaking_news ?? DEFAULT_EMAIL_PREFERENCES.breakingNews,
       frequencyLimit: data.frequency_limit ?? DEFAULT_EMAIL_PREFERENCES.frequencyLimit,
@@ -112,6 +152,17 @@ export async function updateUserEmailPreferences(
     if (preferences.alertNotifications !== undefined) {
       dbData.alert_notifications = preferences.alertNotifications;
     }
+    // 新的三次邮件配置
+    if (preferences.morningBrief !== undefined) {
+      dbData.morning_brief = preferences.morningBrief;
+    }
+    if (preferences.middayReview !== undefined) {
+      dbData.midday_review = preferences.middayReview;
+    }
+    if (preferences.eodSummary !== undefined) {
+      dbData.eod_summary = preferences.eodSummary;
+    }
+    // 保留旧的配置以兼容
     if (preferences.dailyBrief !== undefined) {
       dbData.daily_brief = preferences.dailyBrief;
     }
